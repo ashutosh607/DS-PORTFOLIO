@@ -135,9 +135,10 @@ export default function SEOHead({
       ? (ogImage.startsWith('http') ? ogImage : `${baseSite}${ogImage.startsWith('/') ? '' : '/'}${ogImage}`)
       : `${baseSite}${SEO_CONFIG.defaultOgImage}`;
 
+    const cleanLocationPath = location.pathname === '/' ? '/' : location.pathname.replace(/\/+$/, '');
     setMetaTag('property', 'og:title', formattedTitle);
     setMetaTag('property', 'og:description', metaDesc);
-    setMetaTag('property', 'og:url', computedCanonical || `${baseSite}${location.pathname}`);
+    setMetaTag('property', 'og:url', computedCanonical || `${baseSite}${cleanLocationPath}`);
     setMetaTag('property', 'og:type', ogType);
     setMetaTag('property', 'og:image', computedOgImage);
     setMetaTag('property', 'og:image:width', '1200');

@@ -462,7 +462,7 @@ export default function CollectionsRibbon({
                   }}
                 >
                   <Link
-                    to={`/collections?category=${cat.slug || cat.name?.toLowerCase() || cat.id}&id=${cat.id}`}
+                    to={`/collections/${cat.slug || cat.name?.toLowerCase() || cat.id}`}
                     onClick={(e) => {
                       if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
                         e.preventDefault();

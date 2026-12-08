@@ -19,8 +19,8 @@
     // SPA Deep Link Handler: If a static server serves 404.html for known client routes, redirect cleanly
     (function() {
       var path = window.location.pathname;
-      var knownRoutes = ['/about', '/collections', '/services', '/photographer-in-mumbai', '/terms', '/portfolio'];
-      var isKnown = knownRoutes.some(function(r) { return path === r || path.startsWith(r + '/'); });
+      var exactRoutes = ['/about', '/collections', '/services', '/photographer-in-mumbai', '/terms', '/portfolio'];
+      var isKnown = exactRoutes.indexOf(path) !== -1 || /^\/(collections|portfolio)\/[^/]+$/.test(path);
       if (isKnown) {
         window.location.replace('/?p=' + encodeURIComponent(path + window.location.search + window.location.hash));
       }

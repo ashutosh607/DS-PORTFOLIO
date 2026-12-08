@@ -25,13 +25,19 @@ Disallow: /error
 User-agent: Googlebot
 Allow: /
 Disallow: /admin
+Disallow: /admin/
 Disallow: /api
+Disallow: /api/
+Disallow: /error
 
 # Microsoft Bing
 User-agent: Bingbot
 Allow: /
 Disallow: /admin
+Disallow: /admin/
 Disallow: /api
+Disallow: /api/
+Disallow: /error
 
 # OpenAI Search & Retrieval (ChatGPT Search)
 User-agent: OAI-SearchBot

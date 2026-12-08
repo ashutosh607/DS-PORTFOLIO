@@ -64,43 +64,63 @@
     },
     {
       "source": "/about",
-      "destination": "/index.html"
+      "destination": "/about/index.html"
     },
     {
       "source": "/collections",
-      "destination": "/index.html"
+      "destination": "/collections/index.html"
     },
     {
-      "source": "/collections/:slug*",
-      "destination": "/index.html"
+      "source": "/collections/weddings",
+      "destination": "/collections/weddings/index.html"
+    },
+    {
+      "source": "/collections/pre-wedding",
+      "destination": "/collections/pre-wedding/index.html"
+    },
+    {
+      "source": "/collections/portraits",
+      "destination": "/collections/portraits/index.html"
+    },
+    {
+      "source": "/collections/birthdays",
+      "destination": "/collections/birthdays/index.html"
+    },
+    {
+      "source": "/collections/events",
+      "destination": "/collections/events/index.html"
+    },
+    {
+      "source": "/collections/commercial",
+      "destination": "/collections/commercial/index.html"
+    },
+    {
+      "source": "/collections/:slug",
+      "destination": "/collections/index.html"
     },
     {
       "source": "/services",
-      "destination": "/index.html"
+      "destination": "/services/index.html"
     },
     {
       "source": "/photographer-in-mumbai",
-      "destination": "/index.html"
+      "destination": "/photographer-in-mumbai/index.html"
     },
     {
       "source": "/terms",
-      "destination": "/index.html"
+      "destination": "/terms/index.html"
     },
     {
       "source": "/error",
-      "destination": "/index.html"
+      "destination": "/error/index.html"
     },
     {
       "source": "/admin",
-      "destination": "/index.html"
+      "destination": "/admin/index.html"
     },
     {
       "source": "/admin/:path*",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/((?!api/|uploads/|.*\\.[\\w]+$).*)",
-      "destination": "/index.html"
+      "destination": "/admin/index.html"
     }
   ],
   "headers": [
@@ -114,8 +134,34 @@
       ]
     },
     {
-      "source": "/(robots.txt|sitemap.xml)",
+      "source": "/error(.*)",
       "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/sitemap.xml",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/xml; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=43200"
+        }
+      ]
+    },
+    {
+      "source": "/robots.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        },
         {
           "key": "Cache-Control",
           "value": "public, max-age=86400, stale-while-revalidate=43200"

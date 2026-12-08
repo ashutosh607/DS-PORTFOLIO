@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { useCategories, toCanonicalCategoryKey, findBaselineCategory } from '../../utils/categoryManager';
 import CollectionsHero from './components/CollectionsHero';
 import CollectionsRibbon from './components/CollectionsRibbon';
@@ -17,7 +17,8 @@ import { SEO_CONFIG } from '../../utils/seoConfig';
 
 export default function CollectionsPage({ onOpenInquiry }) {
   const { categorySlug } = useParams();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const queryCategory = searchParams.get('category');
   const queryId = searchParams.get('id');
 
@@ -54,50 +55,49 @@ export default function CollectionsPage({ onOpenInquiry }) {
     document.body.scrollTop = 0;
   }, []);
 
-  // Sync with URL query string (e.g. /collections?category=weddings&id=...) or path param (/collections/weddings)
+  // Sync with URL path param (/collections/weddings) or legacy query string (/collections?category=weddings&id=...)
   useEffect(() => {
+    let matched = null;
+
     if (queryId) {
-      const matchedById = baseCategories.find((c) => c.id === queryId);
-      if (matchedById) {
-        setActiveCategoryId(matchedById.id);
-        return;
-      }
+      matched = baseCategories.find((c) => c.id === queryId) || null;
     }
-    const targetSlug = queryCategory || categorySlug;
-    if (targetSlug) {
-      let matched = baseCategories.find(
-        (c) =>
-          c.slug?.toLowerCase() === targetSlug.toLowerCase() ||
-          c.name?.toLowerCase() === targetSlug.toLowerCase()
-      );
-      if (!matched) {
-        const baseline = findBaselineCategory(targetSlug);
-        if (baseline) {
-          matched = baseCategories.find((c) => c.id === baseline.id);
+
+    if (!matched) {
+      const targetSlug = queryCategory || categorySlug;
+      if (targetSlug) {
+        matched =
+          baseCategories.find(
+            (c) =>
+              c.slug?.toLowerCase() === targetSlug.toLowerCase() ||
+              c.name?.toLowerCase() === targetSlug.toLowerCase()
+          ) || null;
+        if (!matched) {
+          const baseline = findBaselineCategory(targetSlug);
+          if (baseline) {
+            matched = baseCategories.find((c) => c.id === baseline.id) || null;
+          }
         }
       }
-      if (matched) {
-        setActiveCategoryId(matched.id);
-        return;
-      }
     }
+
+    if (matched) {
+      setActiveCategoryId(matched.id);
+      const cleanSlug =
+        matched.slug?.toLowerCase() ||
+        toCanonicalCategoryKey(matched.name) ||
+        matched.name?.toLowerCase();
+      // Normalize legacy query-parameter URLs cleanly to canonical /collections/<slug>
+      if ((queryCategory || queryId) && cleanSlug) {
+        navigate(`/collections/${cleanSlug}`, { replace: true });
+      }
+      return;
+    }
+
     if (baseCategories.length > 0 && !baseCategories.some((c) => c.id === activeCategoryId)) {
       setActiveCategoryId(baseCategories[0].id);
     }
-  }, [categorySlug, queryCategory, queryId, baseCategories]);
-
-  // Ensure professional query URL (?category=...&id=...) is set on initial load
-  useEffect(() => {
-    if (baseCategories.length > 0 && !searchParams.get('category') && !searchParams.get('id')) {
-      const current = baseCategories.find((c) => c.id === activeCategoryId) || baseCategories[0];
-      if (current) {
-        setSearchParams(
-          { category: current.slug || current.name.toLowerCase(), id: current.id },
-          { replace: true }
-        );
-      }
-    }
-  }, [baseCategories, activeCategoryId, searchParams, setSearchParams]);
+  }, [categorySlug, queryCategory, queryId, baseCategories, navigate, activeCategoryId]);
 
   // Fetch dynamic collection media with multi-endpoint fallback & automatic retries
   useEffect(() => {
@@ -315,11 +315,12 @@ export default function CollectionsPage({ onOpenInquiry }) {
   const handleSelectCategory = (id) => {
     setActiveCategoryId(id);
     const cat = baseCategories.find((c) => c.id === id);
-    if (cat) {
-      setSearchParams(
-        { category: cat.slug || cat.name.toLowerCase(), id: cat.id },
-        { replace: true }
-      );
+    const targetSlug =
+      cat?.slug?.toLowerCase() ||
+      toCanonicalCategoryKey(cat?.name) ||
+      cat?.name?.toLowerCase();
+    if (targetSlug) {
+      navigate(`/collections/${targetSlug}`, { replace: true });
     }
 
     const scrollToGallery = () => {
@@ -392,8 +393,21 @@ export default function CollectionsPage({ onOpenInquiry }) {
     },
   };
 
-  const currentSeo = categorySlug && CATEGORY_SEO_MAP[catSlug]
-    ? CATEGORY_SEO_MAP[catSlug]
+  const hasCategoryContext = Boolean(categorySlug || queryCategory || queryId);
+  const resolvedSlug =
+    activeCategory?.slug?.toLowerCase() ||
+    (categorySlug ? toCanonicalCategoryKey(categorySlug) || categorySlug.toLowerCase() : '') ||
+    (queryCategory ? toCanonicalCategoryKey(queryCategory) || queryCategory.toLowerCase() : '') ||
+    catSlug;
+
+  const currentSeo = hasCategoryContext && CATEGORY_SEO_MAP[resolvedSlug]
+    ? CATEGORY_SEO_MAP[resolvedSlug]
+    : hasCategoryContext && activeCategory?.name
+    ? {
+        title: `${activeCategory.name} Photography in Mumbai | DS Photography`,
+        description: `Explore ${activeCategory.name.toLowerCase()} photography and visual stories in Mumbai by Dishant Shelar at DS Photography & Films.`,
+        keywords: `${activeCategory.name.toLowerCase()} photographer in mumbai, ${activeCategory.name.toLowerCase()} photography mumbai, ds photography, dishant shelar`,
+      }
     : {
         title: 'Photography Portfolio in Mumbai | DS Photography',
         description: 'Explore the photography portfolio of DS Photography in Mumbai. Candid wedding stories, pre-wedding shoots, and fine-art portraits by Dishant Shelar.',
@@ -404,13 +418,13 @@ export default function CollectionsPage({ onOpenInquiry }) {
   const pageDescription = currentSeo.description;
   const pageKeywords = currentSeo.keywords;
 
-  const canonical = categorySlug
-    ? `${SEO_CONFIG.siteUrl}/collections/${categorySlug}`
+  const canonical = hasCategoryContext
+    ? `${SEO_CONFIG.siteUrl}/collections/${resolvedSlug}`
     : `${SEO_CONFIG.siteUrl}/collections`;
   const breadcrumbs = buildBreadcrumbSchema([
     { name: 'Home', url: '/' },
     { name: 'Collections', url: '/collections' },
-    ...(categorySlug ? [{ name: catName, url: `/collections/${categorySlug}` }] : []),
+    ...(hasCategoryContext ? [{ name: catName, url: `/collections/${resolvedSlug}` }] : []),
   ]);
   const schema = buildCollectionGallerySchema({
     categoryName: catName,
