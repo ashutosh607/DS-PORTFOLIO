@@ -1,937 +1,1194 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useLayoutEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Camera, Film, Heart, BookOpen, MapPin, ArrowRight } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
 
-// Curated studio assets
-import driedBotanical from '../../assets/dried-botanical.webp';
-import driedBotanical400 from '../../assets/dried-botanical-400w.webp';
-import defaultArchPhoto from '../../assets/landing-down-animation/IMG_7785.webp';
 import photographerPhoto from '../../assets/photographer.webp';
-import filmTonalityPhoto from '../../assets/landing-down-animation/DSP09982.webp';
+import photographerThumb from '../../assets/photographer-400w.webp';
+import timelessPhoto from '../../assets/landing-down-animation/IMG_7785.webp';
+import timelessThumb from '../../assets/landing-down-animation/IMG_7785-300w.webp';
 import storytellingPhoto from '../../assets/landing-page-images/landing-03.webp';
+import storytellingThumb from '../../assets/landing-page-images/landing-03-400w.webp';
 import heirloomsPhoto from '../../assets/landing-down-animation/IMG_7783.webp';
-import destinationPhoto from '../../assets/landing-down-animation/_0006027.webp';
+import heirloomsThumb from '../../assets/landing-down-animation/IMG_7783-300w.webp';
+import coveragePhoto from '../../assets/landing-down-animation/_0005916.webp';
+import coverageThumb from '../../assets/landing-down-animation/_0005916-300w.webp';
 
 gsap.registerPlugin(ScrollTrigger);
 
-/**
- * 5 Core Philosophy Pillars with complete SEO texts preserved in the DOM
- */
+const HEADING_WORDS = ['Why', 'Choose', 'DS', 'Photography', '&', 'Films?'];
+
 const PILLARS = [
   {
     number: '01',
+    shortLabel: 'Direction',
     heading: 'Personal Photography & Creative Direction',
-    shortText: 'Personally photographed by lead photographer Dishant Shelar.',
-    fullText:
+    description:
       'Every wedding and portrait photography assignment is personally directed and photographed by Dishant Shelar, ensuring consistent quality, attention to detail and a distinctive artistic vision.',
-    icon: Camera,
     image: photographerPhoto,
-    objectPosition: 'center 12%',
-    alt: 'Dishant Shelar professional photographer in Mumbai directing wedding and portrait photography',
+    thumb: photographerThumb,
+    desktopPos: '50% 24%',
+    mobilePos: '50% 33%',
+    alt: 'Dishant Shelar, professional photographer in Mumbai, holding a camera outdoors',
+    imgTitle: 'Personal Photography & Creative Direction — Dishant Shelar',
   },
   {
     number: '02',
+    shortLabel: 'Timeless',
     heading: 'Timeless Wedding Photography',
-    shortText: 'Natural colours, beautiful details and timeless photographs.',
-    fullText:
+    description:
       'Thoughtfully captured wedding photographs with natural skin tones, elegant compositions and timeless editing that preserve the emotions and beauty of your celebration.',
-    icon: Film,
-    image: filmTonalityPhoto,
-    objectPosition: 'center 45%',
-    alt: 'Timeless wedding photography in Mumbai with natural colors and elegant compositions',
+    image: timelessPhoto,
+    thumb: timelessThumb,
+    desktopPos: '50% 54%',
+    mobilePos: '50% 62%',
+    alt: 'Timeless wedding couple portrait in Mumbai with natural skin tones by Dishant Shelar',
+    imgTitle: 'Timeless Wedding Photography — DS Photography & Films',
   },
   {
     number: '03',
+    shortLabel: 'Candid',
     heading: 'Candid Wedding Storytelling',
-    shortText: 'Genuine emotions, naturally captured moments.',
-    fullText:
+    description:
       'From meaningful family moments to spontaneous celebrations, we capture candid wedding photography that tells your story naturally, without interrupting the experience.',
-    icon: Heart,
     image: storytellingPhoto,
-    objectPosition: 'center 20%',
-    alt: 'Candid wedding photographer in Mumbai capturing genuine emotions and natural moments',
+    thumb: storytellingThumb,
+    desktopPos: '50% 30%',
+    mobilePos: '50% 34%',
+    alt: 'Candid wedding photographer in Mumbai capturing genuine emotions and celebration moments',
+    imgTitle: 'Candid Wedding Storytelling — DS Photography & Films',
   },
   {
     number: '04',
+    shortLabel: 'Albums',
     heading: 'Premium Albums & Digital Delivery',
-    shortText: 'Fine-art wedding albums and high-resolution photographs.',
-    fullText:
+    description:
       'Receive professionally edited, high-resolution wedding photographs and beautifully handcrafted fine-art albums, preserving your most meaningful memories for generations.',
-    icon: BookOpen,
     image: heirloomsPhoto,
-    objectPosition: 'center 48%',
-    alt: 'Handcrafted fine-art wedding albums and professional wedding photography services',
+    thumb: heirloomsThumb,
+    desktopPos: '50% 48%',
+    mobilePos: '50% 48%',
+    alt: 'Bridal heirloom detail and fine-art wedding photography craftsmanship by DS Photography & Films',
+    imgTitle: 'Premium Albums & Digital Delivery — DS Photography & Films',
   },
   {
     number: '05',
+    shortLabel: 'Coverage',
     heading: 'Mumbai & Maharashtra Photography Coverage',
-    shortText: 'Wedding and portrait photography across Maharashtra.',
-    fullText:
+    description:
       'Based in Mumbai, we provide wedding and portrait photography across Mumbai, Thane, Navi Mumbai, Pune, Nashik, Alibaug, Lonavala and destinations throughout Maharashtra.',
-    icon: MapPin,
-    image: destinationPhoto,
-    objectPosition: 'center 22%',
-    alt: 'Wedding photography in Maharashtra and portrait photographer in Mumbai',
+    image: coveragePhoto,
+    thumb: coverageThumb,
+    desktopPos: '50% 34%',
+    mobilePos: '50% 38%',
+    alt: 'Wedding photography across Mumbai, Alibaug, and heritage venues in Maharashtra by Dishant Shelar',
+    imgTitle: 'Mumbai & Maharashtra Photography Coverage — DS Photography & Films',
   },
 ];
 
+// Corner inward displacement offsets for camera focus-lock feel
+const FOCUS_INWARD_OFFSETS = [
+  { x: 7, y: 7 },   // Top-left
+  { x: -7, y: 7 },  // Top-right
+  { x: 7, y: -7 },  // Bottom-left
+  { x: -7, y: -7 }, // Bottom-right
+];
+
 export default function WhyChooseSection() {
-  // Row 01 (index 0) active by default
-  const [activeRow, setActiveRow] = useState(0);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [photoTransition, setPhotoTransition] = useState({
+    baseIndex: 0,
+    incomingIndex: null,
+    key: 0,
+  });
+  const [counterState, setCounterState] = useState({
+    current: '01',
+    prev: null,
+    key: 0,
+  });
 
-  // Scoped root container
   const sectionRef = useRef(null);
+  const curtainRef = useRef(null);
+  const baseLayerRef = useRef(null);
+  const incomingLayerRef = useRef(null);
+  const bracketRefs = useRef([]);
+  const counterCurrentRef = useRef(null);
+  const counterPrevRef = useRef(null);
 
-  // References for accordion elements
-  const contentRefs = useRef([]);
-  const arrowRefs = useRef([]);
-  const rowRefs = useRef([]);
-  const idleFloatTween = useRef(null);
+  const desktopTablistRef = useRef(null);
+  const desktopHighlightRef = useRef(null);
+  const desktopDotRef = useRef(null);
+  const desktopTabRefs = useRef([]);
 
-  // Master ScrollTrigger Timeline & GSAP Animation Setup
+  const mobileTablistRef = useRef(null);
+  const mobileIndicatorRef = useRef(null);
+  const mobileTabRefs = useRef([]);
+
+  const panelRefs = useRef([]);
+  const ctaLinkRef = useRef(null);
+  const ctaMagnetInnerRef = useRef(null);
+  const magnetQuickX = useRef(null);
+  const magnetQuickY = useRef(null);
+
+  const selectionTokenRef = useRef(0);
+  const hasMountedHighlightRef = useRef(false);
+  const hasMountedTransitionRef = useRef(false);
+  const decodedCacheRef = useRef(new Map());
+
+  // Sync --navbar-height via ResizeObserver for accurate desktop 100svh viewport budget
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const navbarEl = document.getElementById('site-navbar');
+    if (!navbarEl) return undefined;
+
+    let lastHeight = -1;
+    const updateNavbarHeight = () => {
+      const nextHeight = Math.round(navbarEl.getBoundingClientRect().height);
+      if (nextHeight > 0 && nextHeight !== lastHeight) {
+        lastHeight = nextHeight;
+        document.documentElement.style.setProperty('--navbar-height', `${nextHeight}px`);
+      }
+    };
+
+    updateNavbarHeight();
+
+    let observer;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(updateNavbarHeight);
+      observer.observe(navbarEl);
+    }
+    window.addEventListener('resize', updateNavbarHeight, { passive: true });
+
+    return () => {
+      if (observer) observer.disconnect();
+      window.removeEventListener('resize', updateNavbarHeight);
+    };
+  }, []);
+
+  // Preload + decode an image safely once and share promise to prevent redundant downloads
+  const ensureImageReady = useCallback((src) => {
+    if (!src || typeof window === 'undefined') return Promise.resolve();
+    if (decodedCacheRef.current.has(src)) {
+      return decodedCacheRef.current.get(src);
+    }
+
+    const promise = new Promise((resolve) => {
+      const img = new window.Image();
+      img.src = src;
+
+      const finish = () => resolve();
+      if (typeof img.decode === 'function') {
+        img.decode().then(finish).catch(() => {
+          if (img.complete) finish();
+          else {
+            img.onload = finish;
+            img.onerror = finish;
+          }
+        });
+      } else if (img.complete) {
+        finish();
+      } else {
+        img.onload = finish;
+        img.onerror = finish;
+      }
+    });
+
+    decodedCacheRef.current.set(src, promise);
+    return promise;
+  }, []);
+
+  // Select reason with monotonic token guard so rapid clicks never let slow older loads win
+  const handleSelectReason = useCallback(
+    (nextIndex) => {
+      if (nextIndex === activeIndex || nextIndex < 0 || nextIndex >= PILLARS.length) {
+        return;
+      }
+
+      const token = ++selectionTokenRef.current;
+
+      // Update active semantic state immediately for instant indicator, counter & text response
+      setActiveIndex(nextIndex);
+      setCounterState((prev) => ({
+        current: PILLARS[nextIndex].number,
+        prev: prev.current,
+        key: token,
+      }));
+
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      if (prefersReducedMotion) {
+        setPhotoTransition({ baseIndex: nextIndex, incomingIndex: null, key: token });
+        return;
+      }
+
+      // Decode incoming image before triggering two-layer crossfade
+      ensureImageReady(PILLARS[nextIndex].image).then(() => {
+        if (selectionTokenRef.current !== token) return;
+        setPhotoTransition((prev) => ({
+          baseIndex: prev.baseIndex,
+          incomingIndex: nextIndex,
+          key: token,
+        }));
+      });
+
+      // Quietly warm the next adjacent image
+      ensureImageReady(PILLARS[(nextIndex + 1) % PILLARS.length].image);
+    },
+    [activeIndex, ensureImageReady]
+  );
+
+  // Sync sliding highlight bar + dot (desktop) and active indicator (mobile) across layout changes
+  const syncActiveIndicators = useCallback(
+    (animate = true) => {
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const shouldAnimate = animate && !prefersReducedMotion;
+
+      // Desktop highlight + travelling dot
+      const targetBtn = desktopTabRefs.current[activeIndex];
+      const highlightEl = desktopHighlightRef.current;
+      const dotEl = desktopDotRef.current;
+      if (targetBtn && highlightEl && targetBtn.offsetHeight > 0) {
+        const targetY = targetBtn.offsetTop;
+        const targetH = targetBtn.offsetHeight;
+
+        gsap.killTweensOf(highlightEl);
+        if (shouldAnimate) {
+          gsap.to(highlightEl, {
+            y: targetY,
+            height: targetH,
+            duration: 0.45,
+            ease: 'power3.inOut',
+            overwrite: 'auto',
+          });
+        } else {
+          gsap.set(highlightEl, { y: targetY, height: targetH });
+        }
+
+        if (dotEl) {
+          const dotY = targetY + targetH / 2 - 3;
+          gsap.killTweensOf(dotEl);
+          if (shouldAnimate) {
+            gsap.to(dotEl, {
+              y: dotY,
+              duration: 0.45,
+              ease: 'power3.inOut',
+              overwrite: 'auto',
+            });
+          } else {
+            gsap.set(dotEl, { y: dotY });
+          }
+        }
+      }
+
+      // Mobile contact-sheet sliding bottom bar indicator
+      const thumbBtn = mobileTabRefs.current[activeIndex];
+      const mobileInd = mobileIndicatorRef.current;
+      if (thumbBtn && mobileInd && thumbBtn.offsetWidth > 0) {
+        const targetX = thumbBtn.offsetLeft;
+        const targetW = thumbBtn.offsetWidth;
+        gsap.killTweensOf(mobileInd);
+        if (shouldAnimate) {
+          gsap.to(mobileInd, {
+            x: targetX,
+            width: targetW,
+            duration: 0.35,
+            ease: 'power3.inOut',
+            overwrite: 'auto',
+          });
+        } else {
+          gsap.set(mobileInd, { x: targetX, width: targetW });
+        }
+      }
+    },
+    [activeIndex]
+  );
+
+  // Align highlight synchronously before paint on selection, and re-align on resize/font load/zoom
+  useLayoutEffect(() => {
+    syncActiveIndicators(hasMountedHighlightRef.current);
+    hasMountedHighlightRef.current = true;
+  }, [syncActiveIndicators]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+
+    const realign = () => syncActiveIndicators(false);
+
+    let ro;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(realign);
+      if (desktopTablistRef.current) ro.observe(desktopTablistRef.current);
+      if (mobileTablistRef.current) ro.observe(mobileTablistRef.current);
+    }
+
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        realign();
+        ScrollTrigger.refresh();
+      });
+    }
+
+    window.addEventListener('resize', realign, { passive: true });
+    window.addEventListener('orientationchange', realign, { passive: true });
+
+    return () => {
+      if (ro) ro.disconnect();
+      window.removeEventListener('resize', realign);
+      window.removeEventListener('orientationchange', realign);
+    };
+  }, [syncActiveIndicators]);
+
+  // 1) MASTER SECTION ENTRANCE TIMELINE (Plays once, honors prefers-reduced-motion)
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
 
-      // 1. Reduced Motion: Show everything instantly
       mm.add('(prefers-reduced-motion: reduce)', () => {
         gsap.set(
           [
-            '.why-heading-line',
-            '.why-eyebrow',
-            '.why-underline-bar',
-            '.why-subtext',
-            '.why-arch-outline',
-            '.why-arch-inner',
-            '.why-arch-img',
-            '.why-timeline-line',
-            '.why-row',
-            '.why-row-divider',
-            '.why-row-number',
-            '.why-row-dot',
-            '.why-row-icon',
-            '.why-row-text',
-            '.why-reserve-card',
-            '.why-botanical-img',
-            '.why-reserve-label',
-            '.why-reserve-title',
-            '.why-reserve-desc',
-            '.why-reserve-btn',
-            '.why-arc-path',
+            '.vf-enter-eyebrow',
+            '.vf-heading-word',
+            '.vf-curtain-mask',
+            '.vf-base-photo-img',
+            '.viewfinder-bracket',
+            '.vf-counter-wrap',
+            '.vf-list-top-divider',
+            '.vf-row-divider',
+            '.vf-row-num',
+            '.vf-row-title',
+            '.vf-highlight-layer',
+            '.vf-active-dot',
+            '.vf-mobile-thumb',
+            '.vf-mobile-indicator',
+            '.vf-initial-desc',
+            '.vf-cta-divider',
+            '.vf-cta-copy',
+            '.vf-cta-btn',
           ],
-          {
-            clearProps: 'all',
-          }
+          { clearProps: 'all' }
         );
-        gsap.set('.why-arch-inner', {
-          clipPath: 'inset(0% 0% 0% 0% round 200px 200px 0 0)',
-        });
-        gsap.set('.why-arc-path', {
-          strokeDashoffset: 0,
-        });
       });
 
-      // 2. Desktop & Tablet (min-width: 768px): Full Cinematic Master Timeline
-      mm.add('(min-width: 768px) and (prefers-reduced-motion: no-preference)', () => {
-        // Initial States
-        gsap.set(['.why-eyebrow', '.why-heading-line'], {
-          y: 60,
-          opacity: 0,
-          filter: 'blur(12px)',
-          willChange: 'transform, opacity, filter',
-        });
-        gsap.set('.why-underline-bar', {
+      // Desktop (>= 1024px) Master Choreographed Exhibition Entrance
+      mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
+        gsap.set('.vf-enter-eyebrow', { opacity: 0, y: 8 });
+        gsap.set('.vf-heading-word', { yPercent: 105, opacity: 0 });
+        gsap.set('.vf-curtain-mask', { clipPath: 'inset(0% 100% 0% 0%)', willChange: 'clip-path' });
+        gsap.set('.vf-base-photo-img', { scale: 1.06, willChange: 'transform' });
+        gsap.set(['.vf-list-top-divider', '.vf-row-divider'], {
           scaleX: 0,
           transformOrigin: 'left center',
-          willChange: 'transform',
         });
-        gsap.set('.why-subtext', {
-          y: 20,
-          opacity: 0,
-          willChange: 'transform, opacity',
-        });
+        gsap.set(['.vf-row-num', '.vf-row-title'], { opacity: 0, y: 14 });
+        gsap.set(['.vf-highlight-layer', '.vf-active-dot'], { opacity: 0 });
 
-        // Arch (left)
-        gsap.set('.why-arch-outline', {
-          scale: 0.92,
-          opacity: 0,
-          willChange: 'transform, opacity',
+        bracketRefs.current.forEach((b, i) => {
+          if (!b) return;
+          const off = FOCUS_INWARD_OFFSETS[i];
+          gsap.set(b, { opacity: 0, x: -off.x, y: -off.y });
         });
-        gsap.set('.why-arch-inner', {
-          clipPath: 'inset(100% 0% 0% 0% round 200px 200px 0 0)',
-          willChange: 'clip-path',
-        });
-        gsap.set('.why-arch-img', {
-          scale: 1.35,
-          filter: 'blur(20px)',
-          willChange: 'transform, filter',
-        });
+        gsap.set('.vf-counter-wrap', { opacity: 0, y: 6 });
+        gsap.set('.vf-initial-desc', { opacity: 0, y: 8 });
+        gsap.set('.vf-cta-divider', { scaleX: 0, transformOrigin: 'left center' });
+        gsap.set(['.vf-cta-copy', '.vf-cta-btn'], { opacity: 0, y: 10 });
 
-        // Center Timeline & Rows
-        gsap.set('.why-timeline-line', {
-          scaleY: 0,
-          transformOrigin: 'top center',
-          willChange: 'transform',
-        });
-        gsap.set('.why-row', {
-          x: 60,
-          opacity: 0,
-          filter: 'blur(8px)',
-          willChange: 'transform, opacity, filter',
-        });
-        gsap.set('.why-row-divider', {
-          scaleX: 0,
-          transformOrigin: 'left center',
-          willChange: 'transform',
-        });
-        gsap.set('.why-row-dot', {
-          scale: 0,
-          willChange: 'transform',
-        });
-        gsap.set('.why-row-icon', {
-          scale: 0,
-          willChange: 'transform',
-        });
-        gsap.set('.why-row-text', {
-          y: 20,
-          opacity: 0,
-          willChange: 'transform, opacity',
-        });
-
-        // Right Reserve Card
-        gsap.set('.why-reserve-card', {
-          y: 100,
-          rotateX: 14,
-          transformPerspective: 1000,
-          transformOrigin: 'bottom center',
-          opacity: 0,
-          filter: 'blur(14px)',
-          boxShadow: '0 6px 15px rgba(16,16,16,0.05)',
-          willChange: 'transform, opacity, filter, box-shadow',
-        });
-        gsap.set('.why-botanical-img', {
-          scale: 1.2,
-          willChange: 'transform',
-        });
-        gsap.set(['.why-reserve-label', '.why-reserve-title', '.why-reserve-desc'], {
-          y: 24,
-          opacity: 0,
-          willChange: 'transform, opacity',
-        });
-        gsap.set('.why-reserve-btn', {
-          scale: 0.9,
-          opacity: 0,
-          willChange: 'transform, opacity',
-        });
-
-        // Master ScrollTrigger Timeline
         const masterTl = gsap.timeline({
           scrollTrigger: {
             trigger: sectionRef.current,
-            start: 'top 75%',
+            start: 'top 84%',
             once: true,
           },
           onComplete: () => {
-            // Remove blur filter completely to avoid GPU cost
-            gsap.set(
-              ['.why-heading-line', '.why-arch-img', '.why-row', '.why-reserve-card'],
-              { filter: 'none', willChange: 'auto' }
-            );
-
-            // Subtle idle float on reserve card (3s sine.inOut, yoyo)
-            idleFloatTween.current = gsap.to('.why-reserve-card', {
-              y: -8,
-              duration: 3,
-              ease: 'sine.inOut',
-              yoyo: true,
-              repeat: -1,
+            gsap.set(['.vf-curtain-mask', '.vf-base-photo-img'], {
+              clearProps: 'willChange,clipPath',
             });
           },
         });
 
-        // 1) HEADING + SUBTEXT
-        masterTl
-          .to(
-            ['.why-eyebrow', '.why-heading-line'],
-            {
-              y: 0,
-              opacity: 1,
-              filter: 'blur(0px)',
-              duration: 1.0,
-              ease: 'power3.out',
-              stagger: 0.12,
-            },
-            0
-          )
-          .to(
-            '.why-underline-bar',
-            {
-              scaleX: 1,
-              duration: 0.9,
-              ease: 'power3.out',
-            },
-            0.25
-          )
-          .to(
-            '.why-subtext',
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.8,
-              ease: 'power3.out',
-            },
-            0.45
-          );
-
-        // 2) ARCHED PORTRAIT (left)
-        masterTl
-          .to(
-            '.why-arch-outline',
-            {
-              scale: 1,
-              opacity: 1,
-              duration: 1.1,
-              ease: 'power3.out',
-            },
-            0.4
-          )
-          .to(
-            '.why-arch-inner',
-            {
-              clipPath: 'inset(0% 0% 0% 0% round 200px 200px 0 0)',
-              duration: 1.4,
-              ease: 'power4.inOut',
-            },
-            0.5
-          )
-          .to(
-            '.why-arch-img',
-            {
-              scale: 1,
-              filter: 'blur(0px)',
-              duration: 1.8,
-              ease: 'power3.out',
-            },
-            0.5
-          );
-
-        // 3) ACCORDION ROWS (center)
-        masterTl
-          .to(
-            '.why-timeline-line',
-            {
-              scaleY: 1,
-              duration: 1.2,
-              ease: 'power3.out',
-            },
-            0.6
-          )
-          .to(
-            '.why-row',
-            {
-              x: 0,
-              opacity: 1,
-              filter: 'blur(0px)',
-              duration: 1.0,
-              ease: 'power3.out',
-              stagger: 0.12,
-            },
-            0.7
-          )
-          .to(
-            '.why-row-divider',
-            {
-              scaleX: 1,
-              duration: 0.8,
-              ease: 'power3.out',
-              stagger: 0.1,
-            },
-            0.8
-          )
-          .to(
-            '.why-row-number',
-            {
-              opacity: 1,
-              duration: 0.4,
-              ease: 'power2.out',
-              stagger: 0.08,
-            },
-            0.85
-          )
-          .to(
-            '.why-row-dot',
-            {
-              scale: 1,
-              duration: 0.5,
-              ease: 'power2.out',
-              stagger: 0.08,
-            },
-            0.9
-          )
-          .to(
-            '.why-row-icon',
-            {
-              scale: 1,
-              duration: 0.6,
-              ease: 'back.out(1.7)',
-              stagger: 0.08,
-            },
-            0.95
-          )
-          .to(
-            '.why-row-text',
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.6,
-              ease: 'power3.out',
-              stagger: 0.08,
-            },
-            1.05
-          );
-
-        // 5) RESERVE CARD (right)
-        masterTl
-          .to(
-            '.why-reserve-card',
-            {
-              y: 0,
-              rotateX: 0,
-              opacity: 1,
-              filter: 'blur(0px)',
-              boxShadow: '0 24px 50px rgba(16,16,16,0.22)',
-              duration: 1.4,
-              ease: 'power4.out',
-            },
-            0.8
-          )
-          .to(
-            '.why-botanical-img',
-            {
-              scale: 1,
-              duration: 2.0,
-              ease: 'power3.out',
-            },
-            0.9
-          )
-          .to(
-            ['.why-reserve-label', '.why-reserve-title', '.why-reserve-desc'],
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.6,
-              ease: 'power3.out',
-              stagger: 0.1,
-            },
-            1.2
-          )
-          .to(
-            '.why-reserve-btn',
-            {
-              scale: 1,
-              opacity: 1,
-              duration: 0.6,
-              ease: 'back.out(1.5)',
-            },
-            1.4
-          );
-
-        // Subtle Scrubbed Parallax on Arched Photo
-        gsap.fromTo(
-          '.why-arch-img-wrap',
-          { yPercent: -6 },
-          {
-            yPercent: 6,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: '.why-arch-container',
-              start: 'top bottom',
-              end: 'bottom top',
-              scrub: 1,
-            },
-          }
+        // 0.00s: Eyebrow reveal
+        masterTl.to(
+          '.vf-enter-eyebrow',
+          { opacity: 1, y: 0, duration: 0.4, ease: 'power3.out' },
+          0
         );
 
-        // 6) CONNECTING CURVE (top right)
-        gsap.fromTo(
-          '.why-arc-path',
-          { strokeDashoffset: 650 },
+        // 0.10s: SplitText heading word rise
+        masterTl.to(
+          '.vf-heading-word',
           {
-            strokeDashoffset: 0,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: 'top 80%',
-              end: 'bottom 40%',
-              scrub: 1,
-            },
-          }
+            yPercent: 0,
+            opacity: 1,
+            duration: 0.78,
+            stagger: 0.06,
+            ease: 'power3.out',
+          },
+          0.1
         );
 
-        // Row Hover Interactions (Desktop)
-        const rows = gsap.utils.toArray('.why-row');
-        rows.forEach((row) => {
-          const arrow = row.querySelector('.why-row-arrow-icon');
-          const icon = row.querySelector('.why-row-icon');
+        // 0.15s: Horizontal curtain reveal + 1.06 -> 1 image settle
+        masterTl.to(
+          '.vf-curtain-mask',
+          {
+            clipPath: 'inset(0% 0% 0% 0%)',
+            duration: 1.05,
+            ease: 'power3.inOut',
+          },
+          0.15
+        );
+        masterTl.to(
+          '.vf-base-photo-img',
+          {
+            scale: 1,
+            duration: 1.05,
+            ease: 'power3.inOut',
+          },
+          0.15
+        );
 
-          const onEnter = () => {
-            gsap.to(row, { x: 6, duration: 0.35, ease: 'power2.out', overwrite: 'auto' });
-            if (arrow) gsap.to(arrow, { x: 4, duration: 0.35, ease: 'power2.out', overwrite: 'auto' });
-            if (icon) gsap.to(icon, { borderColor: '#C5B9A5', duration: 0.35, overwrite: 'auto' });
-          };
+        // 0.30s: Editorial reasons list stagger
+        masterTl.to(
+          '.vf-list-top-divider',
+          { scaleX: 1, duration: 0.5, ease: 'power3.out' },
+          0.3
+        );
+        masterTl.to(
+          '.vf-row-divider',
+          { scaleX: 1, duration: 0.5, stagger: 0.08, ease: 'power3.out' },
+          0.32
+        );
+        masterTl.to(
+          '.vf-row-num',
+          { opacity: 1, y: 0, duration: 0.52, stagger: 0.08, ease: 'power3.out' },
+          0.32
+        );
+        masterTl.to(
+          '.vf-row-title',
+          { opacity: 1, y: 0, duration: 0.55, stagger: 0.08, ease: 'power3.out' },
+          0.34
+        );
+        masterTl.to(
+          ['.vf-highlight-layer', '.vf-active-dot'],
+          { opacity: 1, duration: 0.45, ease: 'power2.out' },
+          0.42
+        );
 
-          const onLeave = () => {
-            gsap.to(row, { x: 0, duration: 0.35, ease: 'power2.out', overwrite: 'auto' });
-            if (arrow) gsap.to(arrow, { x: 0, duration: 0.35, ease: 'power2.out', overwrite: 'auto' });
-            if (icon) gsap.to(icon, { borderColor: '#E3DBCC', duration: 0.35, overwrite: 'auto' });
-          };
+        // 0.75s: Four viewfinder corners settle inward 8px + counter fades in
+        masterTl.to(
+          bracketRefs.current.filter(Boolean),
+          {
+            opacity: 0.85,
+            x: 0,
+            y: 0,
+            duration: 0.46,
+            ease: 'power3.out',
+            stagger: 0.03,
+          },
+          0.75
+        );
+        masterTl.to(
+          '.vf-counter-wrap',
+          { opacity: 1, y: 0, duration: 0.35, ease: 'power3.out' },
+          0.8
+        );
 
-          row.addEventListener('mouseenter', onEnter);
-          row.addEventListener('mouseleave', onLeave);
-        });
+        // 0.85s: Initial active description gently appears
+        masterTl.to(
+          '.vf-initial-desc',
+          { opacity: 1, y: 0, duration: 0.42, ease: 'power3.out' },
+          0.85
+        );
 
-        // Reserve Button Hover (Desktop)
-        const btn = sectionRef.current?.querySelector('.why-reserve-btn');
-        if (btn) {
-          const btnArrow = btn.querySelector('.why-btn-arrow');
-          const onBtnEnter = () => {
-            gsap.to(btn, { scale: 1.03, duration: 0.35, ease: 'power2.out', overwrite: 'auto' });
-            if (btnArrow) gsap.to(btnArrow, { x: 6, duration: 0.35, ease: 'power2.out', overwrite: 'auto' });
-          };
-          const onBtnLeave = () => {
-            gsap.to(btn, { scale: 1, duration: 0.35, ease: 'power2.out', overwrite: 'auto' });
-            if (btnArrow) gsap.to(btnArrow, { x: 0, duration: 0.35, ease: 'power2.out', overwrite: 'auto' });
-          };
-          btn.addEventListener('mouseenter', onBtnEnter);
-          btn.addEventListener('mouseleave', onBtnLeave);
-        }
+        // 1.00s: Booking divider, supporting text, and CTA complete by ~1.45s
+        masterTl.to(
+          '.vf-cta-divider',
+          { scaleX: 1, duration: 0.5, ease: 'power3.out' },
+          1.0
+        );
+        masterTl.to(
+          ['.vf-cta-copy', '.vf-cta-btn'],
+          { opacity: 1, y: 0, duration: 0.45, stagger: 0.08, ease: 'power3.out' },
+          1.05
+        );
       });
 
-      // 3. Mobile (< 768px): Stack animations as simple y: 60 -> 0 fades with blur 8px, stagger 0.1
-      mm.add('(max-width: 767px) and (prefers-reduced-motion: no-preference)', () => {
-        gsap.set(
-          [
-            '.why-eyebrow',
-            '.why-heading-line',
-            '.why-subtext',
-            '.why-arch-container',
-            '.why-row',
-            '.why-reserve-card',
-          ],
-          {
-            y: 60,
-            opacity: 0,
-            filter: 'blur(8px)',
-            willChange: 'transform, opacity, filter',
-          }
-        );
-        gsap.set('.why-underline-bar', { scaleX: 0, transformOrigin: 'left' });
-        gsap.set('.why-arch-inner', { clipPath: 'inset(0% 0% 0% 0% round 140px 140px 0 0)' });
-        gsap.set('.why-arc-path', { strokeDashoffset: 0 });
+      // Mobile & Portrait Tablet (< 1024px) Compact Fast Entrance
+      mm.add('(max-width: 1023px) and (prefers-reduced-motion: no-preference)', () => {
+        gsap.set('.vf-enter-eyebrow', { opacity: 0, y: 8 });
+        gsap.set('.vf-heading-word', { yPercent: 105, opacity: 0 });
+        gsap.set('.vf-curtain-mask', { clipPath: 'inset(0% 100% 0% 0%)', willChange: 'clip-path' });
+        gsap.set('.vf-base-photo-img', { scale: 1.03, willChange: 'transform' });
+        bracketRefs.current.forEach((b, i) => {
+          if (!b) return;
+          const off = FOCUS_INWARD_OFFSETS[i];
+          gsap.set(b, { opacity: 0, x: -off.x, y: -off.y });
+        });
+        gsap.set('.vf-counter-wrap', { opacity: 0 });
+        gsap.set('.vf-mobile-thumb', { opacity: 0, y: 10 });
+        gsap.set('.vf-mobile-indicator', { opacity: 0 });
+        gsap.set('.vf-initial-desc', { opacity: 0, y: 8 });
+        gsap.set('.vf-cta-divider', { scaleX: 0, transformOrigin: 'left center' });
+        gsap.set(['.vf-cta-copy', '.vf-cta-btn'], { opacity: 0, y: 10 });
 
-        const tl = gsap.timeline({
+        const mobileTl = gsap.timeline({
           scrollTrigger: {
             trigger: sectionRef.current,
-            start: 'top 80%',
+            start: 'top 88%',
             once: true,
           },
           onComplete: () => {
-            gsap.set(
-              ['.why-heading-line', '.why-arch-container', '.why-row', '.why-reserve-card'],
-              { filter: 'none', willChange: 'auto' }
-            );
+            gsap.set(['.vf-curtain-mask', '.vf-base-photo-img'], {
+              clearProps: 'willChange,clipPath',
+            });
           },
         });
 
-        tl.to(['.why-eyebrow', '.why-heading-line'], {
-          y: 0,
-          opacity: 1,
-          filter: 'blur(0px)',
-          duration: 0.9,
-          ease: 'power3.out',
-          stagger: 0.1,
-        })
-          .to('.why-underline-bar', { scaleX: 1, duration: 0.8, ease: 'power3.out' }, 0.2)
-          .to('.why-subtext', { y: 0, opacity: 1, duration: 0.6, ease: 'power3.out' }, 0.3)
+        mobileTl
+          .to('.vf-enter-eyebrow', { opacity: 1, y: 0, duration: 0.35, ease: 'power3.out' }, 0)
           .to(
-            '.why-arch-container',
-            { y: 0, opacity: 1, filter: 'blur(0px)', duration: 0.9, ease: 'power3.out' },
-            0.4
+            '.vf-heading-word',
+            { yPercent: 0, opacity: 1, duration: 0.65, stagger: 0.05, ease: 'power3.out' },
+            0.06
           )
           .to(
-            '.why-row',
-            {
-              y: 0,
-              opacity: 1,
-              filter: 'blur(0px)',
-              duration: 0.8,
-              ease: 'power3.out',
-              stagger: 0.1,
-            },
-            0.5
+            '.vf-curtain-mask',
+            { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.72, ease: 'power3.inOut' },
+            0.12
           )
           .to(
-            '.why-reserve-card',
-            { y: 0, opacity: 1, filter: 'blur(0px)', duration: 0.9, ease: 'power3.out' },
-            0.7
+            '.vf-base-photo-img',
+            { scale: 1, duration: 0.72, ease: 'power3.inOut' },
+            0.12
+          )
+          .to(
+            '.vf-mobile-thumb',
+            { opacity: 1, y: 0, duration: 0.4, stagger: 0.045, ease: 'power3.out' },
+            0.3
+          )
+          .to('.vf-mobile-indicator', { opacity: 1, duration: 0.3 }, 0.36)
+          .to(
+            bracketRefs.current.filter(Boolean),
+            { opacity: 0.85, x: 0, y: 0, duration: 0.4, ease: 'power3.out' },
+            0.45
+          )
+          .to('.vf-counter-wrap', { opacity: 1, duration: 0.3 }, 0.48)
+          .to('.vf-initial-desc', { opacity: 1, y: 0, duration: 0.35, ease: 'power3.out' }, 0.55)
+          .to('.vf-cta-divider', { scaleX: 1, duration: 0.4, ease: 'power3.out' }, 0.62)
+          .to(
+            ['.vf-cta-copy', '.vf-cta-btn'],
+            { opacity: 1, y: 0, duration: 0.38, stagger: 0.06, ease: 'power3.out' },
+            0.66
           );
       });
 
-      // Refresh ScrollTrigger after images load
       const handleLoad = () => ScrollTrigger.refresh();
-      window.addEventListener('load', handleLoad);
+      window.addEventListener('load', handleLoad, { passive: true });
       return () => window.removeEventListener('load', handleLoad);
     },
     { scope: sectionRef }
   );
 
-  // 4) ACCORDION INTERACTION: GSAP Height & Text Reveal
+  // 2) TWO-LAYER OVERLAPPING PHOTOGRAPH CROSSFADE + CAMERA FOCUS-LOCK
   useEffect(() => {
-    PILLARS.forEach((_, i) => {
-      const content = contentRefs.current[i];
-      const arrow = arrowRefs.current[i];
-      const row = rowRefs.current[i];
-      if (!content) return;
+    const incomingIdx = photoTransition.incomingIndex;
+    const token = photoTransition.key;
+    if (incomingIdx === null || !incomingLayerRef.current) return undefined;
 
-      if (activeRow === i) {
-        // Expand active row
-        gsap.to(content, {
-          height: 'auto',
-          duration: 0.6,
-          ease: 'power3.inOut',
-          overwrite: 'auto',
-        });
-        const text = content.querySelector('.why-accordion-text');
-        if (text) {
-          gsap.fromTo(
-            text,
-            { opacity: 0, y: 12 },
-            { opacity: 1, y: 0, duration: 0.5, delay: 0.1, ease: 'power3.out', overwrite: 'auto' }
-          );
-        }
-        if (arrow) {
-          gsap.to(arrow, { rotation: 90, duration: 0.6, ease: 'power3.inOut', overwrite: 'auto' });
-        }
-        if (row) {
-          gsap.to(row, {
-            backgroundColor: '#F4EFE6',
-            duration: 0.5,
-            ease: 'power2.out',
-            overwrite: 'auto',
-          });
-        }
-      } else {
-        // Collapse other rows
-        gsap.to(content, {
-          height: 0,
-          duration: 0.5,
-          ease: 'power3.inOut',
-          overwrite: 'auto',
-        });
-        const text = content.querySelector('.why-accordion-text');
-        if (text) {
-          gsap.to(text, { opacity: 0, y: 12, duration: 0.25, ease: 'power2.in', overwrite: 'auto' });
-        }
-        if (arrow) {
-          gsap.to(arrow, { rotation: 0, duration: 0.5, ease: 'power3.inOut', overwrite: 'auto' });
-        }
-        if (row) {
-          gsap.to(row, {
-            backgroundColor: 'transparent',
-            duration: 0.4,
-            ease: 'power2.out',
-            overwrite: 'auto',
-          });
-        }
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) return undefined;
+
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+    const incomingEl = incomingLayerRef.current;
+    gsap.killTweensOf(incomingEl);
+
+    // Photograph Layer B crossfade over resting Layer A
+    gsap.fromTo(
+      incomingEl,
+      {
+        opacity: 0,
+        scale: 1.025,
+        filter: isMobile ? 'none' : 'blur(2px)',
+        willChange: isMobile ? 'transform, opacity' : 'transform, opacity, filter',
+      },
+      {
+        opacity: 1,
+        scale: 1,
+        filter: 'blur(0px)',
+        duration: isMobile ? 0.42 : 0.5,
+        ease: 'power3.out',
+        overwrite: 'auto',
+        onComplete: () => {
+          gsap.set(incomingEl, { filter: 'none', willChange: 'auto' });
+          if (selectionTokenRef.current === token) {
+            setPhotoTransition({ baseIndex: incomingIdx, incomingIndex: null, key: token });
+          }
+        },
       }
+    );
+
+    // Coordinated 4-corner camera focus-lock inward pulse (400ms total)
+    bracketRefs.current.forEach((bracket, bIdx) => {
+      if (!bracket) return;
+      const offset = FOCUS_INWARD_OFFSETS[bIdx];
+      gsap.killTweensOf(bracket);
+      const bTl = gsap.timeline({ overwrite: true });
+      bTl
+        .to(bracket, {
+          x: offset.x,
+          y: offset.y,
+          opacity: 1,
+          duration: 0.16,
+          ease: 'power2.out',
+        })
+        .to(bracket, {
+          x: 0,
+          y: 0,
+          opacity: 0.85,
+          duration: 0.24,
+          ease: 'power3.out',
+        });
     });
-  }, [activeRow]);
+
+    return undefined;
+  }, [photoTransition.incomingIndex, photoTransition.key]);
+
+  // 3) ROLLING COUNTER DIGIT ANIMATION (01 -> 02, "/ 05" stationary)
+  useEffect(() => {
+    if (!counterState.prev) return undefined;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const curEl = counterCurrentRef.current;
+    const prevEl = counterPrevRef.current;
+    if (prefersReducedMotion) {
+      if (curEl) gsap.set(curEl, { yPercent: 0, opacity: 1 });
+      if (prevEl) gsap.set(prevEl, { opacity: 0 });
+      return undefined;
+    }
+
+    if (prevEl) {
+      gsap.killTweensOf(prevEl);
+      gsap.fromTo(
+        prevEl,
+        { yPercent: 0, opacity: 1 },
+        { yPercent: -105, opacity: 0, duration: 0.26, ease: 'power3.out', overwrite: true }
+      );
+    }
+    if (curEl) {
+      gsap.killTweensOf(curEl);
+      gsap.fromTo(
+        curEl,
+        { yPercent: 105, opacity: 0 },
+        { yPercent: 0, opacity: 1, duration: 0.28, ease: 'power3.out', overwrite: true }
+      );
+    }
+
+    return undefined;
+  }, [counterState]);
+
+  // 4) DESCRIPTION REVEAL (Restrained phrase/word stagger on desktop, clean fade-slide on mobile)
+  useEffect(() => {
+    if (!hasMountedTransitionRef.current) {
+      hasMountedTransitionRef.current = true;
+      return undefined;
+    }
+
+    const activePanel = panelRefs.current[activeIndex];
+    if (!activePanel) return undefined;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+
+    const headingEl = activePanel.querySelector('.vf-panel-mobile-heading');
+    const wordEls = activePanel.querySelectorAll('.vf-desc-word');
+
+    gsap.killTweensOf([activePanel, headingEl, ...wordEls].filter(Boolean));
+
+    if (prefersReducedMotion) {
+      gsap.set([activePanel, headingEl, ...wordEls].filter(Boolean), {
+        opacity: 1,
+        y: 0,
+      });
+      return undefined;
+    }
+
+    if (isMobile || !wordEls.length) {
+      gsap.fromTo(
+        activePanel,
+        { opacity: 0, y: 8 },
+        { opacity: 1, y: 0, duration: 0.28, ease: 'power3.out', overwrite: 'auto' }
+      );
+    } else {
+      gsap.set(activePanel, { opacity: 1, y: 0 });
+      if (headingEl) {
+        gsap.fromTo(
+          headingEl,
+          { opacity: 0, y: 8 },
+          { opacity: 1, y: 0, duration: 0.28, ease: 'power3.out', overwrite: 'auto' }
+        );
+      }
+      gsap.fromTo(
+        wordEls,
+        { opacity: 0, y: 8 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.24,
+          stagger: { amount: 0.16, from: 'start' },
+          delay: 0.04,
+          ease: 'power3.out',
+          overwrite: 'auto',
+        }
+      );
+    }
+
+    return undefined;
+  }, [activeIndex]);
+
+  // 5) REACT BITS MAGNET-INSPIRED SUBTLE CTA HOVER (Desktop fine pointers only)
+  useEffect(() => {
+    const innerEl = ctaMagnetInnerRef.current;
+    if (typeof window === 'undefined' || !innerEl) return undefined;
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isFinePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (prefersReducedMotion || !isFinePointer) return undefined;
+
+    magnetQuickX.current = gsap.quickTo(innerEl, 'x', {
+      duration: 0.35,
+      ease: 'power3.out',
+    });
+    magnetQuickY.current = gsap.quickTo(innerEl, 'y', {
+      duration: 0.35,
+      ease: 'power3.out',
+    });
+
+    return () => {
+      gsap.killTweensOf(innerEl);
+      magnetQuickX.current = null;
+      magnetQuickY.current = null;
+    };
+  }, []);
+
+  const handleCtaMouseMove = (e) => {
+    if (!ctaLinkRef.current || !magnetQuickX.current || !magnetQuickY.current) return;
+    const rect = ctaLinkRef.current.getBoundingClientRect();
+    const relX = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
+    const relY = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
+    magnetQuickX.current(Math.max(-4, Math.min(4, relX * 4)));
+    magnetQuickY.current(Math.max(-3.5, Math.min(3.5, relY * 3.5)));
+  };
+
+  const handleCtaMouseLeave = () => {
+    if (magnetQuickX.current) magnetQuickX.current(0);
+    if (magnetQuickY.current) magnetQuickY.current(0);
+  };
+
+  const handleTabKeyDown = (e, currentIdx, isDesktopList) => {
+    const refs = isDesktopList ? desktopTabRefs : mobileTabRefs;
+    const prevKey = isDesktopList ? 'ArrowUp' : 'ArrowLeft';
+    const nextKey = isDesktopList ? 'ArrowDown' : 'ArrowRight';
+
+    let targetIdx = null;
+    if (
+      e.key === nextKey ||
+      (!isDesktopList && e.key === 'ArrowDown') ||
+      (isDesktopList && e.key === 'ArrowRight')
+    ) {
+      targetIdx = (currentIdx + 1) % PILLARS.length;
+    } else if (
+      e.key === prevKey ||
+      (!isDesktopList && e.key === 'ArrowUp') ||
+      (isDesktopList && e.key === 'ArrowLeft')
+    ) {
+      targetIdx = (currentIdx - 1 + PILLARS.length) % PILLARS.length;
+    } else if (e.key === 'Home') {
+      targetIdx = 0;
+    } else if (e.key === 'End') {
+      targetIdx = PILLARS.length - 1;
+    }
+
+    if (targetIdx !== null) {
+      e.preventDefault();
+      handleSelectReason(targetIdx);
+      refs.current[targetIdx]?.focus();
+    }
+  };
+
+  const basePillar = PILLARS[photoTransition.baseIndex] || PILLARS[0];
+  const incomingPillar =
+    photoTransition.incomingIndex !== null ? PILLARS[photoTransition.incomingIndex] : null;
 
   return (
     <section
       id="why-choose"
       ref={sectionRef}
-      aria-label="Why Choose DS Photography & Films"
-      className="w-full bg-[#FAF8F5] relative pt-16 sm:pt-24 lg:pt-32 pb-16 sm:pb-24 border-t border-[#E3DBCC] overflow-hidden scroll-mt-24 sm:scroll-mt-28"
+      aria-labelledby="why-choose-heading"
+      className="viewfinder-section w-full bg-[#FAF8F5] text-[#101010] border-t border-[#E3DBCC] relative overflow-x-clip"
     >
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 md:px-10 lg:px-10 xl:px-16 relative z-10">
-        {/* 6) Decorative top-right curved arc line */}
-        <svg
-          className="absolute top-0 right-0 w-[300px] sm:w-[460px] lg:w-[480px] h-[200px] sm:h-[280px] pointer-events-none z-0 overflow-visible opacity-40 sm:opacity-50"
-          viewBox="0 0 600 400"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            className="why-arc-path"
-            d="M 600,10 C 440,60 340,180 260,380"
-            stroke="#CBB9A4"
-            strokeWidth="1"
-            strokeDasharray="650"
-            strokeDashoffset="650"
-          />
-        </svg>
-
-        {/* =========================================================================
-            SECTION HEADER
-            ========================================================================= */}
-        <div className="relative z-10 max-w-3xl mb-10 sm:mb-12 lg:mb-12">
-          {/* Monospace label */}
-          <span className="why-eyebrow text-[11px] sm:text-xs font-mono tracking-[0.25em] uppercase text-[#625D55] block mb-2.5 sm:mb-3 font-semibold">
-            ATELIER STANDARDS &amp; PHILOSOPHY
+      <div className="max-w-[1360px] mx-auto w-full px-4 min-[360px]:px-5 sm:px-8 lg:px-8 xl:px-14">
+        {/* Compact Section Header */}
+        <header className="viewfinder-header mb-5 sm:mb-6 lg:mb-6">
+          <span className="vf-enter-eyebrow block text-[11px] font-sans tracking-[0.22em] uppercase text-[#625D55] font-medium mb-1.5">
+            THE DS EXPERIENCE
           </span>
 
-          {/* Heading masked rise */}
-          <div className="overflow-hidden pb-1">
-            <h2 className="why-heading-line font-serif text-[30px] sm:text-[38px] md:text-[42px] lg:text-[42px] xl:text-[46px] font-normal text-[#101010] leading-[1.14] mb-3 sm:mb-3.5">
-              Why Choose DS Photography &amp; Films?
-            </h2>
-          </div>
-
-          {/* Thin underline: draws with scaleX from left */}
-          <div className="w-16 sm:w-24 lg:w-full lg:max-w-[480px] h-[1px] bg-[#E3DBCC] origin-left mb-3.5 sm:mb-4 overflow-hidden">
-            <div className="why-underline-bar h-full bg-[#101010]/30" />
-          </div>
-
-          {/* Subheading: short line shown, full original preserved in DOM for SEO */}
-          <p className="why-subtext text-[14.5px] sm:text-[16px] lg:text-[15.5px] xl:text-[16.5px] text-[#4A463F] leading-relaxed font-sans">
-            A commitment to timeless storytelling.
-            <span className="sr-only">
-              {' '}We accept a limited number of commissions each calendar year to ensure every couple and client receives our undivided creative focus, prompt archival delivery, and bespoke attention.
+          {/* SplitText Accessible Word-Masked Heading */}
+          <h2
+            id="why-choose-heading"
+            className="viewfinder-heading font-serif font-normal text-[#101010]"
+          >
+            <span className="sr-only">Why Choose DS Photography &amp; Films?</span>
+            <span aria-hidden="true">
+              {HEADING_WORDS.map((word, wIdx) => (
+                <React.Fragment key={wIdx}>
+                  <span className="vf-split-mask">
+                    <span className="vf-heading-word">{word}</span>
+                  </span>
+                  {wIdx < HEADING_WORDS.length - 1 ? ' ' : ''}
+                </React.Fragment>
+              ))}
             </span>
-          </p>
-        </div>
+          </h2>
+        </header>
 
-        {/* =========================================================================
-            RESPONSIVE LAYOUT (3 columns on desktop, 1 on mobile)
-            ========================================================================= */}
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-6 xl:gap-8 items-center">
-          {/* -----------------------------------------------------------------------
-              2) ARCH-SHAPED PHOTO (Left column)
-              ----------------------------------------------------------------------- */}
-          <div className="why-arch-container lg:col-span-3 xl:col-span-3 flex justify-center lg:justify-start">
-            <div className="relative w-full max-w-[320px] sm:max-w-[380px] lg:max-w-[260px] xl:max-w-[290px] 2xl:max-w-[320px] aspect-[4/3] sm:aspect-[16/11] lg:aspect-[1/1.4]">
-              {/* Outer delicate arch outline border */}
-              <div className="why-arch-outline absolute -inset-2.5 sm:-inset-3 rounded-t-[140px] sm:rounded-t-[180px] lg:rounded-t-full rounded-b-none lg:rounded-b-2xl border border-[#CBB9A4]/60 pointer-events-none" />
-
-              {/* Inner arch container with door wipe reveal */}
-              <div className="why-arch-inner relative w-full h-full rounded-t-[130px] sm:rounded-t-[170px] lg:rounded-t-full rounded-b-none lg:rounded-b-xl overflow-hidden bg-[#E8E2D5] shadow-[0_8px_30px_rgba(16,16,16,0.06)]">
-                {/* Parallax wrapper with 16% extra bleed to allow -6% to 6% scrub without gaps */}
-                <div className="why-arch-img-wrap absolute -top-[8%] -bottom-[8%] left-0 right-0 w-full h-[116%] overflow-hidden pointer-events-none">
-                  {PILLARS.map((pillar, i) => {
-                    const isSelected = activeRow === i;
-                    return (
-                      <img
-                        key={pillar.number}
-                        src={pillar.image}
-                        alt={pillar.alt}
-                        loading="lazy"
-                        width="480"
-                        height="560"
-                        className={`why-arch-img absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ease-out select-none ${
-                          isSelected ? 'opacity-100' : 'opacity-0 pointer-events-none'
-                        }`}
-                        style={{
-                          objectPosition: pillar.objectPosition || 'center 20%',
-                        }}
-                      />
-                    );
-                  })}
-
-                  {/* Fallback default portrait if activeRow is null */}
+        {/* Main Interactive Viewfinder Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 xl:gap-12 items-stretch">
+          {/* LEFT COLUMN: Stationary Stage Container with Two Overlapping Photograph Layers */}
+          <div className="lg:col-span-6 flex flex-col justify-center">
+            <div className="viewfinder-stage relative w-full max-w-[640px] lg:max-w-none mx-auto aspect-[4/3] sm:aspect-[16/10] lg:aspect-auto rounded-[8px] overflow-hidden bg-[#E8E2D5]">
+              {/* Curtain Reveal Mask Inside Stationary Container */}
+              <div ref={curtainRef} className="vf-curtain-mask absolute inset-0 w-full h-full">
+                {/* Base Photograph Layer (Remains visible until incoming finishes) */}
+                <div
+                  ref={baseLayerRef}
+                  className="viewfinder-photo-layer absolute inset-0 w-full h-full z-10 pointer-events-none"
+                >
                   <img
-                    src={defaultArchPhoto}
-                    alt="Archival couple portrait in Mumbai by DS Photography"
-                    loading="lazy"
-                    width="480"
-                    height="560"
-                    className={`why-arch-img absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ease-out select-none ${
-                      activeRow === null ? 'opacity-100' : 'opacity-0 pointer-events-none'
-                    }`}
+                    src={basePillar.image}
+                    alt={basePillar.alt}
+                    title={basePillar.imgTitle}
+                    width="600"
+                    height="750"
+                    loading="eager"
+                    decoding="async"
                     style={{
-                      objectPosition: 'center 20%',
+                      '--pos-desktop': basePillar.desktopPos,
+                      '--pos-mobile': basePillar.mobilePos,
                     }}
+                    className="vf-base-photo-img viewfinder-photo-img w-full h-full object-cover select-none block"
                   />
                 </div>
+
+                {/* Incoming Crossfade Layer (Removed cleanly once transition settles) */}
+                {incomingPillar && (
+                  <div
+                    key={photoTransition.key}
+                    ref={incomingLayerRef}
+                    className="viewfinder-photo-layer absolute inset-0 w-full h-full z-20 pointer-events-none"
+                  >
+                    <img
+                      src={incomingPillar.image}
+                      alt={incomingPillar.alt}
+                      title={incomingPillar.imgTitle}
+                      width="600"
+                      height="750"
+                      decoding="async"
+                      style={{
+                        '--pos-desktop': incomingPillar.desktopPos,
+                        '--pos-mobile': incomingPillar.mobilePos,
+                      }}
+                      className="viewfinder-photo-img w-full h-full object-cover select-none block"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Four Minimal Camera Viewfinder Focus Corners & Rolling Counter */}
+              <div aria-hidden="true" className="pointer-events-none absolute inset-3 sm:inset-4 z-30">
+                <svg
+                  ref={(el) => (bracketRefs.current[0] = el)}
+                  width="20"
+                  height="20"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  className="viewfinder-bracket absolute top-0 left-0 opacity-85"
+                >
+                  <path d="M1 19V1H19" stroke="#FDFCF8" strokeWidth="1.5" strokeLinecap="square" />
+                </svg>
+
+                <svg
+                  ref={(el) => (bracketRefs.current[1] = el)}
+                  width="20"
+                  height="20"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  className="viewfinder-bracket absolute top-0 right-0 opacity-85"
+                >
+                  <path d="M1 1H19V19" stroke="#FDFCF8" strokeWidth="1.5" strokeLinecap="square" />
+                </svg>
+
+                <svg
+                  ref={(el) => (bracketRefs.current[2] = el)}
+                  width="20"
+                  height="20"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  className="viewfinder-bracket absolute bottom-0 left-0 opacity-85"
+                >
+                  <path d="M1 1V19H19" stroke="#FDFCF8" strokeWidth="1.5" strokeLinecap="square" />
+                </svg>
+
+                <svg
+                  ref={(el) => (bracketRefs.current[3] = el)}
+                  width="20"
+                  height="20"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  className="viewfinder-bracket absolute bottom-0 right-0 opacity-85"
+                >
+                  <path d="M19 1V19H1" stroke="#FDFCF8" strokeWidth="1.5" strokeLinecap="square" />
+                </svg>
+
+                {/* Rolling Camera Frame Counter ("/ 05" stationary) */}
+                <span className="vf-counter-wrap absolute bottom-1.5 right-2 inline-flex items-center gap-[0.35ch] font-mono text-[11px] tracking-[0.16em] text-[#FDFCF8]/95 drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)] select-none tabular-nums">
+                  <span className="vf-counter-slot">
+                    {counterState.prev && (
+                      <span
+                        key={`prev-${counterState.key}`}
+                        ref={counterPrevRef}
+                        className="vf-counter-digit"
+                      >
+                        {counterState.prev}
+                      </span>
+                    )}
+                    <span
+                      key={`cur-${counterState.key}`}
+                      ref={counterCurrentRef}
+                      className="vf-counter-digit"
+                    >
+                      {counterState.current}
+                    </span>
+                  </span>
+                  <span>/ 05</span>
+                </span>
               </div>
             </div>
-          </div>
 
-          {/* -----------------------------------------------------------------------
-              3) CENTER COLUMN: 5 Numbered Rows (01 to 05) with Timeline Dots
-              ----------------------------------------------------------------------- */}
-          <div className="lg:col-span-5 xl:col-span-5 relative py-2 lg:py-0">
-            {/* Continuous vertical hairline timeline line */}
-            <div className="why-timeline-line absolute left-[59px] sm:left-[63px] lg:left-[61px] xl:left-[67px] top-6 bottom-6 w-[1px] bg-[#E3DBCC] pointer-events-none z-0" />
+            {/* MOBILE & PORTRAIT TABLET (< 1024px): Contact-Sheet Thumbnails + Sliding Bar */}
+            <div
+              ref={mobileTablistRef}
+              role="tablist"
+              aria-label="Photography reasons contact sheet"
+              aria-orientation="horizontal"
+              className="relative flex lg:hidden items-start justify-between gap-1.5 min-[360px]:gap-2 max-w-[640px] w-full mx-auto mt-3 pb-1.5"
+            >
+              {/* Shared Sliding Selection Underline for Mobile Thumbnails */}
+              <span
+                ref={mobileIndicatorRef}
+                aria-hidden="true"
+                className="vf-mobile-indicator absolute bottom-0 left-0 h-[1.5px] bg-[#101010] pointer-events-none"
+              />
 
-            <div className="flex flex-col gap-2 sm:gap-2.5 lg:gap-2 relative z-10">
-              {PILLARS.map((pillar, i) => {
-                const isActive = activeRow === i;
-                const IconComponent = pillar.icon;
-
+              {PILLARS.map((pillar, idx) => {
+                const isActive = activeIndex === idx;
                 return (
-                  <div
+                  <button
                     key={pillar.number}
-                    ref={(el) => (rowRefs.current[i] = el)}
-                    role="button"
-                    tabIndex={0}
-                    aria-expanded={isActive}
-                    aria-controls={`pillar-content-${pillar.number}`}
-                    onMouseEnter={() => {
-                      if (
-                        typeof window !== 'undefined' &&
-                        window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
-                        window.innerWidth >= 1024
-                      ) {
-                        setActiveRow(i);
-                      }
-                    }}
-                    onClick={() => setActiveRow((prev) => (prev === i ? null : i))}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        setActiveRow((prev) => (prev === i ? null : i));
-                      }
-                    }}
-                    className={`why-row group relative rounded-2xl lg:rounded-xl px-3.5 py-3 sm:px-4 sm:py-3.5 lg:px-4 lg:py-3 xl:px-5 xl:py-3.5 min-h-[56px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8C7764] ${
-                      isActive ? 'shadow-[0_2px_12px_rgba(20,18,15,0.06)]' : ''
-                    }`}
+                    ref={(el) => (mobileTabRefs.current[idx] = el)}
+                    id={`why-tab-mobile-${pillar.number}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-controls={`why-panel-${pillar.number}`}
+                    aria-label={`${pillar.number}: ${pillar.heading}`}
+                    tabIndex={isActive ? 0 : -1}
+                    onClick={() => handleSelectReason(idx)}
+                    onKeyDown={(e) => handleTabKeyDown(e, idx, false)}
+                    className="vf-mobile-thumb viewfinder-thumb-btn group flex-1 min-w-0 min-h-[44px] flex flex-col items-center gap-1.5 cursor-pointer bg-transparent border-0 p-0 focus-visible:outline-2 focus-visible:outline-[#101010] focus-visible:outline-offset-2 rounded-[6px]"
                   >
-                    <div className="flex items-center gap-3 sm:gap-3.5 lg:gap-3 xl:gap-3.5">
-                      {/* Number: 01 to 05 */}
-                      <span
-                        className={`why-row-number font-serif text-[21px] sm:text-[23px] lg:text-[21px] xl:text-[23px] font-light tracking-tight min-w-[28px] text-center transition-colors duration-300 ${
-                          isActive ? 'text-[#101010] font-normal' : 'text-[#5C564D] group-hover:text-[#101010]'
-                        }`}
-                      >
-                        {pillar.number}
-                      </span>
-
-                      {/* Timeline dot aligned on the continuous vertical line */}
-                      <div className="relative z-10 flex items-center justify-center shrink-0 w-2.5">
-                        <div
-                          className={`why-row-dot w-1.5 h-1.5 rounded-full border transition-all duration-300 ${
-                            isActive
-                              ? 'bg-[#101010] border-[#101010] scale-125'
-                              : 'bg-[#FAF8F5] border-[#CBB9A4]'
-                          }`}
-                        />
-                      </div>
-
-                      {/* Icon circular container */}
-                      <div
-                        className={`why-row-icon w-8 h-8 sm:w-9 sm:h-9 lg:w-8 lg:h-8 xl:w-9 xl:h-9 rounded-full border flex items-center justify-center shrink-0 transition-colors duration-300 ${
-                          isActive
-                            ? 'bg-[#EAE3D4] border-[#C5B9A5] text-[#101010]'
-                            : 'bg-[#FAF8F5] border-[#E3DBCC] text-[#625D55] group-hover:border-[#C5B9A5] group-hover:text-[#101010]'
-                        }`}
-                      >
-                        <IconComponent className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[1.4]" />
-                      </div>
-
-                      {/* Text block */}
-                      <div className="why-row-text flex-1 min-w-0 pr-1">
-                        <h3 className="font-serif text-[16.5px] sm:text-[18px] lg:text-[16.5px] xl:text-[18px] font-normal text-[#101010] leading-snug">
-                          {pillar.heading}
-                        </h3>
-                        <p className="text-[12.5px] sm:text-[13.5px] lg:text-[12.5px] xl:text-[13.5px] text-[#5C564D] font-sans truncate sm:whitespace-normal">
-                          {pillar.shortText}
-                        </p>
-
-                        {/* 4) GSAP Controlled Expandable Text: height 0 <-> auto */}
-                        <div
-                          id={`pillar-content-${pillar.number}`}
-                          ref={(el) => (contentRefs.current[i] = el)}
-                          className="overflow-hidden"
-                          style={{
-                            height: i === 0 ? 'auto' : 0,
-                          }}
-                        >
-                          <div className="why-accordion-text pt-2">
-                            <p className="text-[13px] sm:text-[14px] lg:text-[13px] xl:text-[14px] text-[#4A463F] leading-relaxed font-sans border-t border-[#E3DBCC]/60 pt-2">
-                              {pillar.fullText}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Arrow indicator: rotates 0 <-> 90deg down when active */}
-                      <div className="shrink-0 text-[#625D55] pl-1">
-                        <div
-                          ref={(el) => (arrowRefs.current[i] = el)}
-                          className="why-row-arrow-icon origin-center"
-                        >
-                          <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Hairline bottom divider between items */}
-                    {i < PILLARS.length - 1 && (
-                      <div className="why-row-divider absolute left-16 right-4 bottom-0 h-[1px] bg-[#EAE4DA]/50 pointer-events-none" />
-                    )}
-                  </div>
+                    <span
+                      className={`block w-full aspect-[4/3] rounded-[6px] overflow-hidden border transition-all duration-250 ${
+                        isActive
+                          ? 'border-[#101010] opacity-100'
+                          : 'border-[#D9D0C1] opacity-60 group-hover:opacity-90'
+                      }`}
+                    >
+                      <img
+                        src={pillar.thumb}
+                        alt=""
+                        aria-hidden="true"
+                        width="160"
+                        height="120"
+                        loading="lazy"
+                        decoding="async"
+                        style={{ objectPosition: pillar.mobilePos }}
+                        className="w-full h-full object-cover block select-none"
+                      />
+                    </span>
+                    <span
+                      className={`font-sans text-[10px] min-[360px]:text-[11px] sm:text-[12px] tracking-[-0.01em] min-[360px]:tracking-normal leading-tight truncate max-w-full transition-colors duration-200 ${
+                        isActive ? 'text-[#101010] font-semibold' : 'text-[#5C574F] font-normal'
+                      }`}
+                    >
+                      {pillar.shortLabel}
+                    </span>
+                  </button>
                 );
               })}
             </div>
           </div>
 
-          {/* -----------------------------------------------------------------------
-              5) RIGHT COLUMN: Dark "Reserve Your Date" Card
-              ----------------------------------------------------------------------- */}
-          <div className="lg:col-span-4 xl:col-span-4 flex justify-center lg:justify-end">
+          {/* RIGHT COLUMN: Selectable Editorial List + Single Active Description + Magnetic CTA */}
+          <div className="lg:col-span-6 flex flex-col justify-center max-w-[640px] lg:max-w-none w-full mx-auto">
+            {/* DESKTOP (>= 1024px): 5 Selectable Editorial Reasons with Shared Sliding Highlight */}
             <div
-              className="why-reserve-card relative w-full max-w-[340px] sm:max-w-[420px] lg:max-w-[310px] xl:max-w-[340px] 2xl:max-w-[360px] bg-[#101010] text-[#FDFCF8] rounded-[24px] lg:rounded-[22px] p-6 sm:p-7 lg:p-6 xl:p-7 flex flex-col justify-between shadow-[0_18px_45px_rgba(16,16,16,0.18)]"
+              ref={desktopTablistRef}
+              role="tablist"
+              aria-label="Reasons to choose DS Photography & Films"
+              aria-orientation="vertical"
+              className="hidden lg:flex flex-col relative"
             >
-              {/* Top botanical photo */}
-              <div className="relative w-full h-[130px] sm:h-[150px] lg:h-[135px] xl:h-[155px] rounded-xl overflow-hidden mb-4 sm:mb-5 lg:mb-4 bg-[#1a1a1a]">
-                <img
-                  src={driedBotanical400}
-                  srcSet={`${driedBotanical400} 400w, ${driedBotanical} 800w`}
-                  sizes="(max-width: 640px) 340px, 400px"
-                  alt="Archival dried botanical in warm chiaroscuro light – DS Photography Atelier"
-                  loading="lazy"
-                  decoding="async"
-                  width="400"
-                  height="280"
-                  className="why-botanical-img w-full h-full object-cover select-none"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#101010]/60 via-transparent to-transparent pointer-events-none" />
-              </div>
+              {/* Top Section Hairline */}
+              <div aria-hidden="true" className="vf-list-top-divider h-[1px] w-full bg-[#E3DBCC]" />
 
-              {/* Card Content Area */}
-              <div className="flex-1 flex flex-col justify-between">
-                <div className="mb-5 sm:mb-6 lg:mb-5">
-                  <span className="why-reserve-label text-[10.5px] sm:text-[11px] lg:text-[10.5px] font-mono uppercase tracking-[0.22em] text-[#CBB9A4] block mb-2 font-semibold">
-                    DATE RESERVATION
-                  </span>
-                  <h3 className="why-reserve-title font-serif text-[24px] sm:text-[28px] lg:text-[24px] xl:text-[27px] font-normal text-[#FDFCF8] leading-tight mb-2 sm:mb-2.5">
-                    Reserve Your Date
-                  </h3>
+              {/* Shared Sliding Active-Row Background */}
+              <div
+                ref={desktopHighlightRef}
+                aria-hidden="true"
+                className="vf-highlight-layer absolute top-0 left-0 w-full bg-[#F3EFE6]/95 rounded-[4px] pointer-events-none z-0"
+              />
 
-                  {/* Subtitle with full original text in DOM */}
-                  <p className="why-reserve-desc text-[13.5px] sm:text-[14.5px] lg:text-[13.5px] xl:text-[14px] text-[#E3DBCC]/90 leading-relaxed font-sans">
-                    Peak dates book 4 to 9 months ahead.
-                    <span className="sr-only">
-                      {' '}Peak wedding dates across Mumbai, Alibaug, and Maharashtra reserve 4 to 9 months in advance. Share your celebration plans with us.
-                    </span>
-                  </p>
-                </div>
+              {/* Shared Travelling Black Active Indicator Dot */}
+              <span
+                ref={desktopDotRef}
+                aria-hidden="true"
+                className="vf-active-dot absolute top-0 right-3.5 h-1.5 w-1.5 rounded-full bg-[#101010] pointer-events-none z-20"
+              />
 
-                {/* Full-width white pill button with looping light sweep */}
-                <div className="relative">
-                  <Link
-                    to="/services#book"
-                    className="why-reserve-btn why-sweep-btn group relative inline-flex items-center justify-center gap-2.5 w-full bg-[#FDFCF8] text-[#101010] py-3.5 sm:py-4 lg:py-3 xl:py-3.5 px-6 rounded-full font-mono text-xs sm:text-[12.5px] lg:text-[11.5px] xl:text-[12px] font-semibold uppercase tracking-[0.16em] active:scale-[0.98] transition-colors duration-300 shadow-md"
+              {PILLARS.map((pillar, idx) => {
+                const isActive = activeIndex === idx;
+                return (
+                  <button
+                    key={pillar.number}
+                    ref={(el) => (desktopTabRefs.current[idx] = el)}
+                    id={`why-tab-desktop-${pillar.number}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-controls={`why-panel-${pillar.number}`}
+                    tabIndex={isActive ? 0 : -1}
+                    onClick={() => handleSelectReason(idx)}
+                    onMouseEnter={() => ensureImageReady(pillar.image)}
+                    onFocus={() => ensureImageReady(pillar.image)}
+                    onKeyDown={(e) => handleTabKeyDown(e, idx, true)}
+                    className={`viewfinder-reason-btn group relative z-10 w-full text-left px-3 pr-8 py-2.5 xl:py-3 flex items-center gap-3.5 transition-colors duration-300 cursor-pointer bg-transparent border-0 focus-visible:outline-2 focus-visible:outline-[#101010] focus-visible:outline-offset-[-2px] ${
+                      isActive ? 'text-[#101010]' : 'text-[#5C574F] hover:text-[#101010]'
+                    }`}
                   >
-                    <span>CHECK AVAILABILITY</span>
-                    <ArrowRight className="why-btn-arrow w-3.5 h-3.5" />
-                  </Link>
-                </div>
-              </div>
+                    <span
+                      className={`vf-row-num font-mono text-[11px] tracking-[0.14em] shrink-0 transition-colors duration-300 ${
+                        isActive ? 'text-[#101010] font-semibold' : 'text-[#8C8478]'
+                      }`}
+                    >
+                      {pillar.number}
+                    </span>
+                    <span
+                      className={`vf-row-title font-serif text-[18px] xl:text-[20.5px] font-normal leading-snug transition-colors duration-300 ${
+                        isActive ? 'text-[#101010]' : 'text-[#4A463F] group-hover:text-[#101010]'
+                      }`}
+                    >
+                      {pillar.heading}
+                    </span>
+
+                    {/* Individual Bottom Divider Animated ScaleX 0 -> 1 */}
+                    <span
+                      aria-hidden="true"
+                      className="vf-row-divider absolute bottom-0 left-0 right-0 h-[1px] bg-[#E3DBCC] pointer-events-none"
+                    />
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Active Reason Tabpanels (Consistent reserved space to avoid button jump) */}
+            <div className="vf-initial-desc pt-1 lg:pt-4 min-h-[96px] lg:min-h-[92px]">
+              {PILLARS.map((pillar, idx) => {
+                const isActive = activeIndex === idx;
+                const descWords = pillar.description.split(' ');
+                return (
+                  <div
+                    key={pillar.number}
+                    id={`why-panel-${pillar.number}`}
+                    ref={(el) => (panelRefs.current[idx] = el)}
+                    role="tabpanel"
+                    aria-labelledby={`why-panel-heading-${pillar.number}`}
+                    hidden={!isActive}
+                    className="viewfinder-panel-content"
+                  >
+                    <h3
+                      id={`why-panel-heading-${pillar.number}`}
+                      className="vf-panel-mobile-heading font-serif text-[21px] sm:text-[23px] lg:sr-only font-normal text-[#101010] leading-snug mb-1.5"
+                    >
+                      {pillar.heading}
+                    </h3>
+                    <p className="font-sans text-[15px] sm:text-[16px] xl:text-[17px] text-[#3D3A34] leading-[1.6]">
+                      <span className="sr-only">{pillar.description}</span>
+                      <span aria-hidden="true">
+                        {descWords.map((w, wIdx) => (
+                          <React.Fragment key={wIdx}>
+                            <span className="vf-desc-word">{w}</span>
+                            {wIdx < descWords.length - 1 ? ' ' : ''}
+                          </React.Fragment>
+                        ))}
+                      </span>
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Booking Row with Animated Divider, Supporting Copy & Magnetic Button */}
+            <div className="relative pt-4 lg:pt-5 mt-4 lg:mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div
+                aria-hidden="true"
+                className="vf-cta-divider absolute top-0 left-0 right-0 h-[1px] bg-[#E3DBCC]/85"
+              />
+
+              <p className="vf-cta-copy font-sans text-[13.5px] sm:text-[14px] text-[#5C574F]">
+                Let&apos;s plan your special day.
+              </p>
+
+              <Link
+                ref={ctaLinkRef}
+                to="/services#book"
+                onMouseMove={handleCtaMouseMove}
+                onMouseLeave={handleCtaMouseLeave}
+                className="vf-cta-btn group/cta relative inline-flex items-center justify-center w-full lg:w-auto min-h-[48px] lg:min-h-[44px] bg-[#101010] hover:bg-[#242424] text-[#FDFCF8] px-7 py-3 rounded-full font-sans text-[14px] sm:text-[15px] font-medium tracking-[0.02em] transition-transform duration-200 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[#101010] focus-visible:outline-offset-3 shrink-0"
+              >
+                <span
+                  ref={ctaMagnetInnerRef}
+                  className="inline-flex items-center justify-center gap-2 pointer-events-none"
+                >
+                  <span>Check Availability</span>
+                  <ArrowUpRight
+                    size={16}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                    className="transition-transform duration-300 ease-out group-hover/cta:translate-x-[3px] group-hover/cta:-translate-y-[3px]"
+                  />
+                </span>
+              </Link>
             </div>
           </div>
         </div>

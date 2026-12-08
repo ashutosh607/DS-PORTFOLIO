@@ -815,65 +815,123 @@ textarea {
 }
 
 /* ==========================================================================
-   Why Choose Section (Atelier Standards) GSAP & Light Sweep Optimizations
+   Why Choose Section — Interactive Camera Viewfinder & Contact Sheet
    ========================================================================== */
-.why-arch-outline {
-  transform-origin: center center;
+.viewfinder-section {
+  scroll-margin-top: var(--navbar-height, 64px);
+  padding-top: clamp(32px, 5vw, 48px);
+  padding-bottom: clamp(36px, 5.5vw, 52px);
 }
 
-.why-arch-inner {
-  will-change: clip-path;
-  transform: translateZ(0);
+.viewfinder-heading {
+  font-size: clamp(1.75rem, 6.8vw, 2.125rem);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
 }
 
-.why-arch-img {
-  will-change: transform, filter;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
+@media (min-width: 640px) {
+  .viewfinder-heading {
+    font-size: clamp(2rem, 4.2vw, 2.75rem);
+  }
 }
 
-.why-reserve-card {
-  transform-style: preserve-3d;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
+@media (min-width: 1024px) {
+  .viewfinder-section {
+    --available-height: calc(100svh - var(--navbar-height, 64px));
+    min-height: var(--available-height);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-top: clamp(24px, 3.6svh, 44px);
+    padding-bottom: clamp(24px, 3.6svh, 44px);
+  }
+
+  .viewfinder-heading {
+    font-size: clamp(1.875rem, min(3.2vw, 5.2svh), 3.5rem);
+  }
+
+  .viewfinder-stage {
+    height: clamp(340px, calc(100svh - var(--navbar-height, 64px) - 175px), 560px);
+  }
 }
 
-.why-sweep-btn {
-  position: relative;
+@media (min-width: 1024px) and (max-height: 750px) {
+  .viewfinder-section {
+    padding-top: clamp(16px, 2.4svh, 24px);
+    padding-bottom: clamp(16px, 2.4svh, 24px);
+  }
+
+  .viewfinder-header {
+    margin-bottom: clamp(14px, 2.2svh, 20px);
+  }
+
+  .viewfinder-stage {
+    height: clamp(310px, calc(100svh - var(--navbar-height, 64px) - 148px), 470px);
+  }
+}
+
+.viewfinder-photo-img {
+  object-position: var(--pos-mobile, 50% 35%);
+}
+
+@media (min-width: 1024px) {
+  .viewfinder-photo-img {
+    object-position: var(--pos-desktop, 50% 30%);
+  }
+}
+
+.viewfinder-bracket {
+  filter: drop-shadow(0 1px 2px rgba(10, 10, 10, 0.45));
+  will-change: transform, opacity;
+}
+
+.viewfinder-panel-content[hidden] {
+  display: none;
+}
+
+.vf-split-mask {
+  display: inline-block;
   overflow: hidden;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+  vertical-align: top;
 }
 
-.why-sweep-btn::before {
-  content: '';
+.vf-heading-word,
+.vf-desc-word {
+  display: inline-block;
+}
+
+.vf-counter-slot {
+  position: relative;
+  display: inline-block;
+  width: 1.85ch;
+  height: 1.25em;
+  overflow: hidden;
+  vertical-align: bottom;
+  font-variant-numeric: tabular-nums;
+}
+
+.vf-counter-digit {
   position: absolute;
-  top: 0;
-  left: -120%;
-  width: 60%;
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.45) 50%,
-    transparent 100%
-  );
-  transform: skewX(-22deg);
-  animation: whyLightSweep 4s ease-in-out infinite;
-  pointer-events: none;
-}
-
-@keyframes whyLightSweep {
-  0%, 65% {
-    left: -120%;
-  }
-  100% {
-    left: 220%;
-  }
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .why-sweep-btn::before {
-    animation: none !important;
-    display: none !important;
+  .viewfinder-bracket,
+  .viewfinder-photo-layer,
+  .viewfinder-thumb-btn,
+  .viewfinder-reason-btn,
+  .vf-heading-word,
+  .vf-desc-word,
+  .vf-counter-digit {
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+    filter: none !important;
   }
 }
 

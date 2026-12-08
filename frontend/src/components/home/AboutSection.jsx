@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import photographerImg from '../../assets/photographer.webp';
-import photographerImg400 from '../../assets/photographer-400w.webp';
+import dishantPortraitWebp from '../../assets/about/dishant-shelar-portrait.webp';
+import dishantPortraitJpg from '../../assets/about/dishant-shelar-portrait.jpg';
 import TextBlurReveal from '../common/TextBlurReveal';
 import LetterAssembly from '../common/LetterAssembly';
 import ScrollCardReveal from '../common/ScrollCardReveal';
@@ -18,7 +18,7 @@ import ScrollCardReveal from '../common/ScrollCardReveal';
  * - Generous 100–140px desktop breathing room
  */
 export default function AboutSection({ imageUrl = null }) {
-  const activeImage = imageUrl || photographerImg;
+  const activeImage = imageUrl || dishantPortraitJpg;
 
   return (
     <section
@@ -53,19 +53,22 @@ export default function AboutSection({ imageUrl = null }) {
                 {/* Single Photographer Portrait Image */}
                 <div className="about-portrait-frame">
                   <div className="about-portrait-img-container">
-                    <img
-                      src={activeImage}
-                      srcSet={imageUrl ? undefined : `${photographerImg400} 400w, ${photographerImg} 800w`}
-                      sizes="(max-width: 768px) 340px, 480px"
-                      alt="Dishant Shelar — Lead Photographer & Cinematographer at DS Photography & Films, Mumbai"
-                      title="Dishant Shelar – Lead Photographer in Mumbai | DS Photography & Films"
-                      width="480"
-                      height="600"
-                      style={{ aspectRatio: '480 / 600' }}
-                      className="about-portrait-img"
-                      loading="lazy"
-                      decoding="async"
-                    />
+                    <picture className="block w-full h-full">
+                      {!imageUrl && (
+                        <source srcSet={dishantPortraitWebp} type="image/webp" />
+                      )}
+                      <img
+                        src={activeImage}
+                        alt="Dishant Shelar — Lead Photographer & Cinematographer at DS Photography & Films, Mumbai"
+                        title="Dishant Shelar – Lead Photographer in Mumbai | DS Photography & Films"
+                        width="576"
+                        height="720"
+                        style={{ aspectRatio: '4 / 5' }}
+                        className="about-portrait-img"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </picture>
                     {/* Subtle inner editorial vignette / film border */}
                     <div className="about-portrait-overlay" aria-hidden="true" />
 
@@ -274,7 +277,7 @@ export default function AboutSection({ imageUrl = null }) {
           width: 100%;
           height: 100%;
           object-fit: cover;
-          object-position: center 22%;
+          object-position: 50% 38%;
           display: block;
           transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
         }
