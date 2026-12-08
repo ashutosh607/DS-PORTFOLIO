@@ -27,16 +27,7 @@ const SLUG_ALIASES = {
 const CANONICAL_ORIGIN = 'https://www.dishantshelarphotography.in';
 
 export const config = {
-  matcher: [
-    {
-      source: '/collections',
-      has: [{ type: 'query', key: 'category' }],
-    },
-    {
-      source: '/collections',
-      has: [{ type: 'query', key: 'id' }],
-    },
-  ],
+  matcher: '/collections',
 };
 
 export default function middleware(request) {
