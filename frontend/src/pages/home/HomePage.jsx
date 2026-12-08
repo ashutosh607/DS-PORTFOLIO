@@ -14,7 +14,6 @@ import EditorialFaqSection, { HOMEPAGE_FAQS } from '../../components/home/Editor
 
 // Below-the-fold components lazily loaded via React Suspense
 const EditorialDisciplinesSection = lazy(() => import('../../components/home/EditorialDisciplinesSection'));
-const ArtAndApproachSection = lazy(() => import('../../components/home/ArtAndApproachSection'));
 const WhyChooseSection = lazy(() => import('../../components/home/WhyChooseSection'));
 const WhatWeDoEditorial = lazy(() => import('../../components/home/WhatWeDoEditorial'));
 
@@ -22,7 +21,7 @@ export default function HomePage() {
   const location = useLocation();
 
   useEffect(() => {
-    // If navigated with hash (e.g. #disciplines, #why-choose, #about, or #faq), scroll to target
+    // If navigated with hash (e.g. #disciplines, #why-choose, or #faq), scroll to target
     if (location.hash) {
       const el = document.querySelector(location.hash);
       if (el) {
@@ -63,11 +62,8 @@ export default function HomePage() {
         <KeywordMarqueeSection />
 
         <Suspense fallback={<div className="min-h-[300px] bg-[var(--color-off-white)]" />}>
-          {/* Section B: 4 Tall Image-Led Discipline Cards with Sliding Overlays */}
+          {/* Section B: Editorial Expanding Photography Panels */}
           <EditorialDisciplinesSection />
-
-          {/* Section C: The Art & Approach Scroll-Linked Word Reveal & Arch Photo */}
-          <ArtAndApproachSection />
 
           {/* Section D: Why Choose DS Photography & Films (5 Rows, Arch Photo & Dark Card) */}
           <WhyChooseSection />

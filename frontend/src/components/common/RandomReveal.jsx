@@ -133,13 +133,20 @@ export default function RandomReveal({
       return;
     }
 
+    // Reveal immediately if already within or above the viewport on mount/scroll jump
+    const rect = node.getBoundingClientRect();
+    if (rect.top < window.innerHeight * 1.05) {
+      setIsRevealed(true);
+      return;
+    }
+
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
-    const effectiveThreshold = isMobile ? Math.min(0.15, threshold) : threshold;
+    const effectiveThreshold = isMobile ? Math.min(0.08, threshold) : Math.min(0.15, threshold);
 
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
-        if (entry.isIntersecting) {
+        if (entry.isIntersecting || entry.boundingClientRect.top < window.innerHeight) {
           setIsRevealed(true);
           if (once) {
             observer.unobserve(node);
@@ -151,7 +158,7 @@ export default function RandomReveal({
       },
       {
         threshold: effectiveThreshold,
-        rootMargin: '0px 0px -40px 0px',
+        rootMargin: '0px 0px 20px 0px',
       }
     );
 
@@ -181,10 +188,12 @@ export default function RandomReveal({
       <span aria-hidden="true" className="inline">
         {letterData.segments.map((seg) => (
           <span key={seg.id} className={seg.className} style={seg.style}>
-            {seg.words.map((word) => (
+            {seg.words.map((word, wIdx) => (
               <span
                 key={word.id}
-                className="random-reveal-word inline-block whitespace-nowrap mr-[0.28em]"
+                className={`random-reveal-word inline-block whitespace-nowrap ${
+                  wIdx < seg.words.length - 1 ? 'mr-[0.28em]' : ''
+                }`}
               >
                 {word.chars.map((charObj) => (
                   <span

@@ -1,187 +1,122 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
-import { Sparkles } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { useEditorialReveal } from '../../utils/useEditorialReveal';
 import RandomReveal from '../common/RandomReveal';
-import approachArchPhoto from '../../assets/landing-down-animation/IMG_7785.webp';
+import photographerImg from '../../assets/photographer.webp';
+import photographerImg400 from '../../assets/photographer-400w.webp';
 
-const PHILOSOPHY_SEGMENTS = [
-  {
-    text: 'Led by Dishant Shelar, DS Photography & Films operates on the philosophy that photography should be honest, emotive, and timeless. Rather than forcing awkward poses or chasing fleeting trends, we observe quietly',
-    className: 'text-[#1a1a1a]',
-  },
-  {
-    text: 'and capture genuine interactions. We utilize natural ambient light and subtle framing to create photographs that feel like fine art while preserving the true emotional essence of the moment.',
-    className: 'text-[#8a8a8a]',
-  },
-];
+const PARAGRAPH_ONE =
+  "I'm Dishant Shelar, the founder of DS Photography & Films. My approach to photography is simple — capturing real moments, genuine emotions and the stories that make every celebration unique.";
+
+const PARAGRAPH_TWO =
+  'From weddings and pre-wedding shoots to portraits and events, we create timeless photographs that feel true to you.';
 
 export default function ArtAndApproachSection() {
-  const containerRef = useRef(null);
-  const [headerRef, headerRevealed] = useEditorialReveal(0.15);
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setPrefersReducedMotion(mediaQuery.matches);
-    const handler = (e) => setPrefersReducedMotion(e.matches);
-    mediaQuery.addEventListener('change', handler);
-    return () => mediaQuery.removeEventListener('change', handler);
-  }, []);
-
-  useEffect(() => {
-    if (prefersReducedMotion) return;
-
-    let ticking = false;
-    const handleScroll = () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          if (containerRef.current) {
-            const rect = containerRef.current.getBoundingClientRect();
-            const windowHeight = window.innerHeight;
-            // Progress: 0 when top enters lower viewport, 1 when bottom leaves upper viewport
-            const total = rect.height + windowHeight;
-            const current = windowHeight - rect.top;
-            const progress = Math.max(0, Math.min(1, current / total));
-            setScrollProgress(progress);
-          }
-          ticking = false;
-        });
-        ticking = true;
-      }
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [prefersReducedMotion]);
-
-  // Parallax subtle vertical drift on arch photo
-  const parallaxY = !prefersReducedMotion ? (scrollProgress - 0.5) * -45 : 0;
-
-
+  const [sectionRef, isRevealed] = useEditorialReveal(0.08);
 
   return (
     <section
       id="about"
-      ref={containerRef}
-      aria-label="The Art and Approach Behind Our Photography"
-      className="w-full bg-[#FDFCF8] text-[#101010] py-20 sm:py-28 lg:py-36 border-t border-[#E3DBCC] relative overflow-hidden"
+      ref={sectionRef}
+      aria-label="Meet Dishant Shelar — Photographer and Filmmaker in Mumbai"
+      className="meet-section w-full bg-[#FDFCF8] text-[#101010] border-t border-[#E3DBCC] relative overflow-x-clip"
     >
-      {/* Decorative subtle background aura */}
-      <div
-        className="absolute top-1/2 left-1/3 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#FAF8F5] rounded-full filter blur-[100px] pointer-events-none -z-10 opacity-70"
-        aria-hidden="true"
-      />
-
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 md:px-10 lg:px-10 xl:px-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-          
-          {/* Left Column: Word-By-Word Editorial Statement */}
-          <div className="lg:col-span-7 xl:col-span-8">
-            <div ref={headerRef} className="mb-6 sm:mb-8">
-              <div className="flex items-center gap-2 mb-3">
-                <span className="text-[11px] font-mono tracking-[0.25em] uppercase text-[#625D55] font-semibold">
-                  ATELIER PHILOSOPHY · HONEST OBSERVATION
-                </span>
-
-                <Sparkles size={12} className="text-[#CBB9A4] animate-sparkle-twinkle" aria-hidden="true" />
-              </div>
-
-              <div className="editorial-mask-wrap mb-4">
-                <h2
-                  className={`font-serif text-[32px] sm:text-[42px] lg:text-[46px] font-normal text-[#101010] leading-[1.14] editorial-mask-rise ${
-                    headerRevealed ? 'is-revealed' : ''
-                  }`}
-                >
-                  Meet Dishant Shelar – Your Photographer in Mumbai
-                </h2>
-              </div>
-
-              {/* Hairline underline */}
-              <div className="w-16 sm:w-24 h-[1px] bg-[#E3DBCC] mb-6 overflow-hidden">
-                <div
-                  className={`h-full bg-[#101010]/30 editorial-draw-line ${
-                    headerRevealed ? 'is-revealed' : ''
-                  }`}
-                />
-              </div>
-            </div>
-
-            {/* Scroll-Triggered Random Letter Reveal Statement: 100% crawlable in DOM */}
-            <RandomReveal
-              as="p"
-              className="font-serif text-[24px] sm:text-[28px] md:text-[32px] lg:text-[34px] xl:text-[36px] font-normal leading-[1.38] tracking-[-0.01em]"
-              segments={PHILOSOPHY_SEGMENTS}
-              threshold={0.3}
-              minDelay={0}
-              maxDelay={1.2}
-              duration={0.4}
-              blurAmount={4}
-              yOffset={6}
-            />
-
-            {/* Editorial citation micro-tag */}
-            <div className="mt-8 pt-6 border-t border-[#E3DBCC]/70 flex flex-wrap items-center justify-between gap-3">
-              <span className="w-6 h-[1px] bg-[#101010]/40" />
-              <span className="font-mono text-xs uppercase tracking-widest text-[#625D55]">
-                Dishant Shelar · Creative Director
-              </span>
-              <Link to="/about" className="font-mono text-[11px] uppercase tracking-widest text-[#101010] hover:text-[#7A6E5D] transition-colors underline underline-offset-4 font-semibold">
-                Learn More About Dishant →
-              </Link>
-
-            </div>
-          </div>
-
-          {/* Right Column: Tall Arch Archival Photo with Parallax */}
-          <div className="lg:col-span-5 xl:col-span-4 flex justify-center lg:justify-end">
+      <div className="max-w-[1360px] mx-auto w-full px-5 sm:px-8 md:px-10 xl:px-14">
+        <div className="meet-grid">
+          {/* Column 1: Photographer Portrait */}
+          <figure className="meet-portrait m-0">
             <div
-              className="relative w-full max-w-[340px] sm:max-w-[380px] lg:max-w-[320px] xl:max-w-[360px] aspect-[1/1.42]"
-              style={{
-                transform: `translateY(${parallaxY}px)`,
-                transition: prefersReducedMotion ? 'none' : 'transform 0.15s ease-out',
-              }}
+              className={`relative w-full aspect-[4/5] rounded-[6px] overflow-hidden bg-[#F3F0E9] meet-portrait-reveal ${
+                isRevealed ? 'is-revealed' : ''
+              }`}
             >
-              {/* Outer delicate arch outline border */}
-              <div
-                className="absolute -inset-3 rounded-t-full rounded-b-2xl border border-[#CBB9A4]/60 pointer-events-none transition-all duration-1000 ease-out"
-                style={{
-                  opacity: headerRevealed ? 1 : 0,
-                  transform: headerRevealed ? 'scale(1)' : 'scale(0.96)',
-                  transitionDelay: '0.2s',
-                }}
+              <img
+                src={photographerImg}
+                srcSet={`${photographerImg400} 400w, ${photographerImg} 800w`}
+                sizes="(max-width: 359px) 196px, (max-width: 767px) 43vw, (max-width: 1023px) 340px, 450px"
+                alt="Dishant Shelar, wedding photographer and filmmaker in Mumbai, holding his camera outdoors"
+                title="Dishant Shelar — Founder, DS Photography & Films"
+                width="480"
+                height="600"
+                loading="lazy"
+                decoding="async"
+                style={{ objectPosition: '50% 24%' }}
+                className="meet-portrait-img w-full h-full object-cover select-none block"
               />
+            </div>
+            <figcaption className="hidden md:block mt-2.5 font-sans text-[12px] text-[#5C574F] tracking-[0.01em]">
+              Dishant Shelar — Founder, DS Photography &amp; Films
+            </figcaption>
+          </figure>
 
-              {/* Inner Arch Photo container */}
-              <div
-                className={`relative w-full h-full rounded-t-full rounded-b-xl overflow-hidden bg-[#E8E2D5] shadow-[0_16px_40px_rgba(16,16,16,0.08)] editorial-arch-reveal ${
-                  headerRevealed ? 'is-revealed' : ''
+          {/* Column 2 (Desktop/Tablet) / Distributed Grid Rows (Mobile) */}
+          <div className="meet-right-col">
+            <header className="meet-header">
+              <span className="block text-[11px] font-sans tracking-[0.18em] uppercase text-[#625D55] font-medium mb-2">
+                BEHIND THE LENS
+              </span>
+              <h2
+                className={`meet-heading font-serif font-normal text-[#101010] meet-heading-reveal ${
+                  isRevealed ? 'is-revealed' : ''
                 }`}
               >
-                <img
-                  src={approachArchPhoto}
-                  alt="Archival bridal fine art portrait study in Mumbai by Dishant Shelar"
-                  title="The Art and Approach Behind Our Photography – DS Photography & Films"
-                  width="400"
-                  height="580"
-                  className="w-full h-full object-cover select-none transition-transform duration-1000 ease-out hover:scale-105"
-                  loading="lazy"
+                Meet Dishant Shelar.
+              </h2>
+            </header>
+
+            <div className="meet-intro">
+              <p className="meet-supporting-intro font-sans font-medium text-[#1E1B18]">
+                Photographer &amp; filmmaker based in Mumbai.
+              </p>
+              <span className="block md:hidden mt-1 font-sans text-[12px] text-[#625D55]">
+                Founder · DS Photography &amp; Films
+              </span>
+            </div>
+
+            <div className="meet-body">
+              <div className="space-y-3.5 sm:space-y-4">
+                <RandomReveal
+                  as="p"
+                  className="meet-paragraph font-sans font-normal text-[#3D3A34]"
+                  text={PARAGRAPH_ONE}
+                  threshold={0.01}
+                  minDelay={0}
+                  maxDelay={0.65}
+                  duration={0.38}
+                  blurAmount={3}
+                  yOffset={4}
                 />
 
-                {/* Subtle bottom film-grain vignette */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none" />
+                <RandomReveal
+                  as="p"
+                  className="meet-paragraph font-sans font-normal text-[#3D3A34]"
+                  text={PARAGRAPH_TWO}
+                  threshold={0.01}
+                  minDelay={0.12}
+                  maxDelay={0.75}
+                  duration={0.38}
+                  blurAmount={3}
+                  yOffset={4}
+                />
+              </div>
 
-                {/* Micro Arch Label */}
-                <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-[10px] font-mono tracking-widest text-[#FDFCF8] uppercase pointer-events-none">
-                  <span>ATELIER ARCHIVE</span>
-                  <span>MUMBAI</span>
-                </div>
+              <div className="mt-4 sm:mt-5 lg:mt-6">
+                <Link
+                  to="/about"
+                  className="group/cta editorial-cta-link font-sans focus-visible:outline-2 focus-visible:outline-[#101010] focus-visible:outline-offset-4"
+                >
+                  <span>Get to know me</span>
+                  <ArrowUpRight
+                    size={16}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                    className="transition-transform duration-300 ease-out group-hover/cta:translate-x-0.5 group-hover/cta:-translate-y-0.5"
+                  />
+                </Link>
               </div>
             </div>
           </div>
-
         </div>
       </div>
     </section>
