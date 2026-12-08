@@ -364,11 +364,20 @@ export default function WhatWeDoEditorial() {
       measureLayout();
     };
 
+    let layoutObserver = null;
+    if (typeof ResizeObserver !== 'undefined' && document.body) {
+      layoutObserver = new ResizeObserver(() => {
+        measureLayout();
+      });
+      layoutObserver.observe(document.body);
+    }
+
     window.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('resize', handleResize, { passive: true });
 
     return () => {
       isRunning = false;
+      if (layoutObserver) layoutObserver.disconnect();
       if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
       if (typeof unsubLenis === 'function') unsubLenis();
       window.removeEventListener('scroll', handleScroll);

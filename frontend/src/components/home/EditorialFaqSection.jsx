@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { ChevronDown, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import LetterAssembly from '../common/LetterAssembly';
+import TextBlurReveal from '../common/TextBlurReveal';
 
 export const HOMEPAGE_FAQS = [
   {
@@ -83,14 +83,14 @@ function AnimatedAnswer({ text }) {
     hidden: {
       opacity: 0,
       y: 10,
-      filter: 'blur(4px)',
+      filter: 'blur(7px)',
     },
     visible: {
       opacity: 1,
       y: 0,
       filter: 'blur(0px)',
       transition: {
-        duration: 0.32,
+        duration: 0.42,
         ease: [0.16, 1, 0.3, 1],
       },
     },
@@ -132,6 +132,7 @@ function AnimatedAnswer({ text }) {
 }
 
 export default function EditorialFaqSection({ faqs = HOMEPAGE_FAQS }) {
+  const shouldReduceMotion = useReducedMotion();
   const [openId, setOpenId] = useState(faqs[0]?.id || null);
 
   const toggleFaq = (id) => {
@@ -146,27 +147,39 @@ export default function EditorialFaqSection({ faqs = HOMEPAGE_FAQS }) {
     >
       <div className="max-w-[1200px] mx-auto px-5 sm:px-8">
         {/* Section Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 22, scale: 0.98 }}
-          whileInView={{ opacity: 1, y: 0, scale: 1 }}
-          viewport={{ once: true, margin: '-50px' }}
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-          className="max-w-2xl mb-10 sm:mb-14"
-        >
-          <span className="text-[11px] font-mono tracking-[0.25em] uppercase text-[#625D55] block mb-3 font-semibold">
+        <div className="max-w-2xl mb-10 sm:mb-14">
+          <motion.span
+            initial={shouldReduceMotion ? false : { opacity: 0, x: -20, filter: 'blur(6px)' }}
+            whileInView={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+            viewport={{ once: true, margin: '-40px' }}
+            transition={{ duration: 0.58, ease: [0.16, 1, 0.3, 1] }}
+            className="text-[11px] font-mono tracking-[0.25em] uppercase text-[#625D55] block mb-3 font-semibold"
+          >
             FREQUENTLY ASKED QUESTIONS · AEO
-          </span>
-          <LetterAssembly
+          </motion.span>
+          <TextBlurReveal
             as="h2"
             className="font-serif text-[32px] sm:text-[42px] lg:text-[46px] font-normal text-[#101010] leading-tight mb-4 block"
             text="Frequently Asked Questions"
+            delay={0.06}
+            stagger={0.075}
+            blurAmount={10}
+            yOffset={12}
+            duration={0.65}
           />
-          <p className="text-[14px] sm:text-[15px] text-[#4A463F] leading-relaxed">
-            Direct, factual guidance on wedding coverage, booking timelines, destination commissions, and archival delivery with Dishant Shelar.
-          </p>
-        </motion.div>
+          <TextBlurReveal
+            as="p"
+            className="text-[14px] sm:text-[15px] text-[#4A463F] leading-relaxed"
+            text="Direct, factual guidance on wedding coverage, booking timelines, destination commissions, and archival delivery with Dishant Shelar."
+            delay={0.14}
+            stagger={0.024}
+            blurAmount={6}
+            yOffset={8}
+            duration={0.52}
+          />
+        </div>
 
-        {/* FAQ Accordion List with Pop-up Item Entrances */}
+        {/* FAQ Accordion List with Smooth Alternating Directional Entrances */}
         <div className="flex flex-col gap-2.5 sm:gap-3">
           {faqs.map((faq, index) => {
             const isOpen = openId === faq.id;
@@ -176,12 +189,21 @@ export default function EditorialFaqSection({ faqs = HOMEPAGE_FAQS }) {
               <motion.div
                 key={faq.id || index}
                 layout
-                initial={{ opacity: 0, y: 20, scale: 0.98 }}
-                whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                viewport={{ once: true, margin: '-40px' }}
+                initial={
+                  shouldReduceMotion
+                    ? false
+                    : {
+                        opacity: 0,
+                        x: index % 2 === 0 ? -22 : 22,
+                        y: 12,
+                        filter: 'blur(5px)',
+                      }
+                }
+                whileInView={{ opacity: 1, x: 0, y: 0, filter: 'blur(0px)' }}
+                viewport={{ once: true, margin: '-30px' }}
                 transition={{
-                  duration: 0.45,
-                  delay: Math.min(index * 0.04, 0.35),
+                  duration: 0.58,
+                  delay: Math.min(index * 0.045, 0.32),
                   ease: [0.16, 1, 0.3, 1],
                 }}
                 onMouseEnter={() => {

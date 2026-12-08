@@ -377,8 +377,8 @@ export default function WhyChooseSection() {
 
       // Desktop (>= 1024px) Master Choreographed Exhibition Entrance
       mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
-        gsap.set('.vf-enter-eyebrow', { opacity: 0, y: 8 });
-        gsap.set('.vf-heading-word', { yPercent: 105, opacity: 0 });
+        gsap.set('.vf-enter-eyebrow', { opacity: 0, x: -16, filter: 'blur(5px)' });
+        gsap.set('.vf-heading-word', { yPercent: 60, opacity: 0, filter: 'blur(9px)', willChange: 'transform, opacity, filter' });
         gsap.set('.vf-curtain-mask', { clipPath: 'inset(0% 100% 0% 0%)', willChange: 'clip-path' });
         gsap.set('.vf-base-photo-img', { scale: 1.06, willChange: 'transform' });
         gsap.set(['.vf-list-top-divider', '.vf-row-divider'], {
@@ -405,30 +405,31 @@ export default function WhyChooseSection() {
             once: true,
           },
           onComplete: () => {
-            gsap.set(['.vf-curtain-mask', '.vf-base-photo-img'], {
-              clearProps: 'willChange,clipPath',
+            gsap.set(['.vf-curtain-mask', '.vf-base-photo-img', '.vf-heading-word', '.vf-enter-eyebrow'], {
+              clearProps: 'willChange,clipPath,filter',
             });
           },
         });
 
-        // 0.00s: Eyebrow reveal
+        // 0.00s: Eyebrow directional blur-to-clear reveal
         masterTl.to(
           '.vf-enter-eyebrow',
-          { opacity: 1, y: 0, duration: 0.4, ease: 'power3.out' },
+          { opacity: 1, x: 0, filter: 'blur(0px)', duration: 0.48, ease: 'power3.out' },
           0
         );
 
-        // 0.10s: SplitText heading word rise
+        // 0.08s: Word-by-word blur-to-clear heading reveal
         masterTl.to(
           '.vf-heading-word',
           {
             yPercent: 0,
             opacity: 1,
-            duration: 0.78,
-            stagger: 0.06,
+            filter: 'blur(0px)',
+            duration: 0.72,
+            stagger: 0.075,
             ease: 'power3.out',
           },
-          0.1
+          0.08
         );
 
         // 0.15s: Horizontal curtain reveal + 1.06 -> 1 image settle
@@ -519,8 +520,8 @@ export default function WhyChooseSection() {
 
       // Mobile & Portrait Tablet (< 1024px) Compact Fast Entrance
       mm.add('(max-width: 1023px) and (prefers-reduced-motion: no-preference)', () => {
-        gsap.set('.vf-enter-eyebrow', { opacity: 0, y: 8 });
-        gsap.set('.vf-heading-word', { yPercent: 105, opacity: 0 });
+        gsap.set('.vf-enter-eyebrow', { opacity: 0, x: -12, filter: 'blur(4px)' });
+        gsap.set('.vf-heading-word', { yPercent: 55, opacity: 0, filter: 'blur(8px)', willChange: 'transform, opacity, filter' });
         gsap.set('.vf-curtain-mask', { clipPath: 'inset(0% 100% 0% 0%)', willChange: 'clip-path' });
         gsap.set('.vf-base-photo-img', { scale: 1.03, willChange: 'transform' });
         bracketRefs.current.forEach((b, i) => {
@@ -542,17 +543,17 @@ export default function WhyChooseSection() {
             once: true,
           },
           onComplete: () => {
-            gsap.set(['.vf-curtain-mask', '.vf-base-photo-img'], {
-              clearProps: 'willChange,clipPath',
+            gsap.set(['.vf-curtain-mask', '.vf-base-photo-img', '.vf-heading-word', '.vf-enter-eyebrow'], {
+              clearProps: 'willChange,clipPath,filter',
             });
           },
         });
 
         mobileTl
-          .to('.vf-enter-eyebrow', { opacity: 1, y: 0, duration: 0.35, ease: 'power3.out' }, 0)
+          .to('.vf-enter-eyebrow', { opacity: 1, x: 0, filter: 'blur(0px)', duration: 0.42, ease: 'power3.out' }, 0)
           .to(
             '.vf-heading-word',
-            { yPercent: 0, opacity: 1, duration: 0.65, stagger: 0.05, ease: 'power3.out' },
+            { yPercent: 0, opacity: 1, filter: 'blur(0px)', duration: 0.66, stagger: 0.065, ease: 'power3.out' },
             0.06
           )
           .to(

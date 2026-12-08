@@ -13,12 +13,31 @@ import { SEO_CONFIG } from '../../utils/seoConfig';
 import EditorialFaqSection, { HOMEPAGE_FAQS } from '../../components/home/EditorialFaqSection';
 
 // Below-the-fold components lazily loaded via React Suspense
-const EditorialDisciplinesSection = lazy(() => import('../../components/home/EditorialDisciplinesSection'));
-const WhyChooseSection = lazy(() => import('../../components/home/WhyChooseSection'));
-const WhatWeDoEditorial = lazy(() => import('../../components/home/WhatWeDoEditorial'));
+const loadEditorialDisciplines = () => import('../../components/home/EditorialDisciplinesSection');
+const loadWhyChoose = () => import('../../components/home/WhyChooseSection');
+const loadWhatWeDo = () => import('../../components/home/WhatWeDoEditorial');
+
+const EditorialDisciplinesSection = lazy(loadEditorialDisciplines);
+const WhyChooseSection = lazy(loadWhyChoose);
+const WhatWeDoEditorial = lazy(loadWhatWeDo);
 
 export default function HomePage() {
   const location = useLocation();
+
+  useEffect(() => {
+    // Prefetch below-the-fold homepage chunks cleanly on idle so scrolling never stalls on Suspense
+    const prefetchSections = () => {
+      loadEditorialDisciplines();
+      loadWhyChoose();
+      loadWhatWeDo();
+    };
+    if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+      const idleId = window.requestIdleCallback(prefetchSections, { timeout: 900 });
+      return () => window.cancelIdleCallback(idleId);
+    }
+    const timer = setTimeout(prefetchSections, 250);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     // If navigated with hash (e.g. #disciplines, #why-choose, or #faq), scroll to target
@@ -26,8 +45,12 @@ export default function HomePage() {
       const el = document.querySelector(location.hash);
       if (el) {
         setTimeout(() => {
-          el.scrollIntoView({ behavior: 'smooth' });
-        }, 120);
+          if (window.lenis && typeof window.lenis.scrollTo === 'function') {
+            window.lenis.scrollTo(el, { duration: 1.1 });
+          } else {
+            el.scrollIntoView({ behavior: 'smooth' });
+          }
+        }, 140);
       }
     } else {
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });

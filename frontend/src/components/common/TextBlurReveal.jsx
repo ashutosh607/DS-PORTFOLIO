@@ -3,10 +3,9 @@ import { motion, useReducedMotion } from 'framer-motion';
 
 /**
  * TextBlurReveal
- * High-end editorial word-by-word reveal inspired by motion.dev.
- * Each word transitions from an optical lens blur (blur(12px) -> blur(0px)),
- * subtle Y displacement (y -> 0), with full opacity maintained throughout
- * so text meets WCAG AA contrast (>= 4.5:1) across every intermediate frame.
+ * Smooth word-by-word editorial blur-to-clear reveal.
+ * Each word glides softly from optical blur + subtle offset into sharp clarity,
+ * with clean reduced-motion accessibility support across desktop and mobile.
  */
 export default function TextBlurReveal({
   text,
@@ -15,16 +14,18 @@ export default function TextBlurReveal({
   className = '',
   style = {},
   delay = 0,
-  stagger = 0.035,
+  stagger = 0.055,
   blurAmount = 10,
-  yOffset = 12,
-  duration = 0.5,
+  yOffset = 10,
+  xOffset = 0,
+  duration = 0.62,
   once = true,
-  margin = '0px',
+  margin = '-30px',
+  immediate = false,
 }) {
   const shouldReduceMotion = useReducedMotion();
   const rawText = text || (typeof children === 'string' ? children : '');
-  const words = rawText ? rawText.split(' ') : [];
+  const words = rawText ? rawText.trim().split(/\s+/) : [];
 
   const containerVariants = {
     hidden: { opacity: 1 },
@@ -42,11 +43,13 @@ export default function TextBlurReveal({
       opacity: 0,
       filter: shouldReduceMotion ? 'none' : `blur(${blurAmount}px)`,
       y: shouldReduceMotion ? 0 : yOffset,
+      x: shouldReduceMotion ? 0 : xOffset,
     },
     visible: {
       opacity: 1,
-      filter: 'none',
+      filter: 'blur(0px)',
       y: 0,
+      x: 0,
       transition: {
         duration: shouldReduceMotion ? 0 : duration,
         ease: [0.16, 1, 0.3, 1],
@@ -54,9 +57,7 @@ export default function TextBlurReveal({
     },
   };
 
-  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-
-  if (!words.length || isMobile || shouldReduceMotion) {
+  if (!words.length || shouldReduceMotion) {
     return (
       <Component className={className} style={style}>
         {rawText || children}
@@ -69,8 +70,9 @@ export default function TextBlurReveal({
       <motion.span
         variants={containerVariants}
         initial="hidden"
-        whileInView="visible"
-        viewport={{ once, margin }}
+        {...(immediate
+          ? { animate: 'visible' }
+          : { whileInView: 'visible', viewport: { once, margin } })}
         style={{ display: 'inline', color: 'inherit' }}
       >
         {words.map((word, idx) => (
@@ -79,11 +81,12 @@ export default function TextBlurReveal({
             variants={wordVariants}
             style={{
               display: 'inline-block',
-              willChange: shouldReduceMotion ? 'auto' : 'transform, filter',
+              willChange: 'transform, filter, opacity',
               color: 'inherit',
             }}
           >
-            {word}&nbsp;
+            {word}
+            {idx < words.length - 1 ? '\u00A0' : ''}
           </motion.span>
         ))}
       </motion.span>

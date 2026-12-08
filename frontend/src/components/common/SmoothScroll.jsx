@@ -32,37 +32,54 @@ export default function SmoothScroll({ children }) {
 
     let lenisInstance = null;
     let tickerUpdate = null;
+    let resizeObserver = null;
+    let refreshTimer = null;
+    let rafInitId = null;
 
-    // Defer initialization slightly so initial FCP and LCP render uninterrupted
-    const initTimer = setTimeout(() => {
+    rafInitId = requestAnimationFrame(() => {
       const lenis = new Lenis({
-        duration: isMobile ? 1.0 : 1.35,
-        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), // Deep exponential ease-out for velvet glide
+        duration: isMobile ? 0.95 : 1.28,
+        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), // Exponential ease-out for velvet glide
         orientation: 'vertical',
         gestureOrientation: 'vertical',
         smoothWheel: true,
-        wheelMultiplier: 0.88,
+        wheelMultiplier: 0.9,
         touchMultiplier: 1.0,
-        syncTouch: false, // Maintain native, zero-lag 120Hz touch scrolling on mobile to keep TBT & INP at 0
+        syncTouch: false, // Maintain native 120Hz touch scrolling on mobile
         infinite: false,
+        autoRaf: false,
       });
 
       lenisInstance = lenis;
       window.lenis = lenis;
 
-      // Connect Lenis to ScrollTrigger for perfectly synchronized scrub & trigger updates
+      // Connect Lenis to ScrollTrigger for synchronized trigger & scrub updates
       lenis.on('scroll', ScrollTrigger.update);
 
-      // Sync GSAP ticker with Lenis raf for buttery 60/120fps lockstep execution
+      // Single GSAP ticker drives Lenis RAF in lockstep (60/120fps)
       tickerUpdate = (time) => {
         lenis.raf(time * 1000);
       };
       gsap.ticker.add(tickerUpdate);
       gsap.ticker.lagSmoothing(0);
-    }, 60);
+
+      // Keep Lenis bounds & ScrollTrigger synced when lazy sections mount/resize
+      if (typeof ResizeObserver !== 'undefined' && document.body) {
+        resizeObserver = new ResizeObserver(() => {
+          if (refreshTimer) clearTimeout(refreshTimer);
+          refreshTimer = setTimeout(() => {
+            lenis.resize();
+            ScrollTrigger.refresh();
+          }, 120);
+        });
+        resizeObserver.observe(document.body);
+      }
+    });
 
     return () => {
-      clearTimeout(initTimer);
+      if (rafInitId) cancelAnimationFrame(rafInitId);
+      if (refreshTimer) clearTimeout(refreshTimer);
+      if (resizeObserver) resizeObserver.disconnect();
       if (tickerUpdate) {
         gsap.ticker.remove(tickerUpdate);
       }

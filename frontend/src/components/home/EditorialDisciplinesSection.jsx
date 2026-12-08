@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowDownRight, ArrowUpRight, Plus } from 'lucide-react';
 import { useEditorialReveal } from '../../utils/useEditorialReveal';
+import TextBlurReveal from '../common/TextBlurReveal';
 import { useCategories, toCanonicalCategoryKey, findBaselineCategory } from '../../utils/categoryManager';
 import { getApiUrl } from '../../utils/api';
 import { hasCustomFraming, extractFramingFromUrl, stripFramingHash } from '../../utils/mediaFraming';
@@ -60,6 +62,7 @@ const BASE_DISCIPLINES = [
 
 export default function EditorialDisciplinesSection() {
   const [sectionRevealRef, isRevealed] = useEditorialReveal(0.06);
+  const shouldReduceMotion = useReducedMotion();
   const [activeIndex, setActiveIndex] = useState(0);
   const hoverTimerRef = useRef(null);
   const buttonRefs = useRef([]);
@@ -207,32 +210,47 @@ export default function EditorialDisciplinesSection() {
         {/* Compact Editorial Section Header */}
         <header className="disciplines-header shrink-0 flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-6">
           <div className="min-w-0">
-            <span className="block text-[11px] font-mono tracking-[0.24em] uppercase text-[#625D55] font-medium mb-1.5">
+            <motion.span
+              initial={shouldReduceMotion ? false : { opacity: 0, x: -20, filter: 'blur(6px)' }}
+              whileInView={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+              viewport={{ once: true, margin: '-40px' }}
+              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+              className="block text-[11px] font-mono tracking-[0.24em] uppercase text-[#625D55] font-medium mb-1.5"
+            >
               OUR EXPERTISE
-            </span>
-            <div className="editorial-mask-wrap">
-              <h2
-                className={`disciplines-heading font-serif font-normal text-[#101010] tracking-[-0.02em] editorial-mask-rise ${
-                  isRevealed ? 'is-revealed' : ''
-                }`}
-              >
-                Every moment, a story.
-              </h2>
-            </div>
+            </motion.span>
+            <TextBlurReveal
+              as="h2"
+              text="Every moment, a story."
+              delay={0.08}
+              stagger={0.075}
+              blurAmount={11}
+              yOffset={14}
+              duration={0.68}
+              className="disciplines-heading font-serif font-normal text-[#101010] tracking-[-0.02em]"
+            />
           </div>
 
-          <Link
-            to="/services"
-            className="group/services inline-flex items-center gap-1.5 text-[11px] font-mono tracking-[0.2em] uppercase text-[#4A463F] hover:text-[#101010] transition-colors shrink-0 self-start sm:self-end pb-1"
+          <motion.div
+            initial={shouldReduceMotion ? false : { opacity: 0, x: 22, filter: 'blur(6px)' }}
+            whileInView={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+            viewport={{ once: true, margin: '-40px' }}
+            transition={{ duration: 0.65, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
+            className="shrink-0 self-start sm:self-end pb-1"
           >
-            <span>EXPLORE OUR SERVICES</span>
-            <ArrowDownRight
-              size={13}
-              strokeWidth={1.75}
-              aria-hidden="true"
-              className="transition-transform duration-300 ease-out group-hover/services:translate-x-0.5 group-hover/services:translate-y-0.5"
-            />
-          </Link>
+            <Link
+              to="/services"
+              className="group/services inline-flex items-center gap-1.5 text-[11px] font-mono tracking-[0.2em] uppercase text-[#4A463F] hover:text-[#101010] transition-colors"
+            >
+              <span>EXPLORE OUR SERVICES</span>
+              <ArrowDownRight
+                size={13}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className="transition-transform duration-300 ease-out group-hover/services:translate-x-0.5 group-hover/services:translate-y-0.5"
+              />
+            </Link>
+          </motion.div>
         </header>
 
         {/* Expanding Horizontal Panels (Desktop) / Vertical Accordion (Tablet & Mobile) */}
@@ -244,13 +262,24 @@ export default function EditorialDisciplinesSection() {
           {disciplines.map((item, idx) => {
             const isActive = activeIndex === idx;
             const detailsId = `discipline-details-${item.id}`;
+            const entryVectors = [
+              { x: '-28px', y: '22px' },
+              { x: '-10px', y: '32px' },
+              { x: '10px', y: '32px' },
+              { x: '28px', y: '22px' },
+            ];
+            const entry = entryVectors[idx % entryVectors.length];
 
             return (
               <article
                 key={item.id}
                 onMouseEnter={() => handlePanelMouseEnter(idx)}
                 onMouseLeave={handlePanelMouseLeave}
-                style={{ '--panel-idx': idx }}
+                style={{
+                  '--panel-idx': idx,
+                  '--entry-x': entry.x,
+                  '--entry-y': entry.y,
+                }}
                 className={`discipline-panel discipline-panel-entrance group ${
                   isActive ? 'is-active' : ''
                 } ${isRevealed ? 'is-revealed' : ''}`}

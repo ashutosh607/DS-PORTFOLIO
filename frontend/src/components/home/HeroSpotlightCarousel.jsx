@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useEffect, useRef, useCallback } from 'react';
 import PhotoPlaceholder from '../common/PhotoPlaceholder';
 import LetterAssembly from '../common/LetterAssembly';
 
@@ -100,30 +100,130 @@ const PROJECTS = [
 export default function HeroSpotlightCarousel() {
   const total = PROJECTS.length;
 
-  // Continuous position for 60fps/120fps smooth continuous rotation and gesture tracking
-  const [pos, setPos] = useState(1); // Start at 1 ('02 Velocity')
-  const [isDragging, setIsDragging] = useState(false);
+  const sectionRef = useRef(null);
+  const stageTrackRef = useRef(null);
+  const cardRefs = useRef([]);
+  const shadowRefs = useRef([]);
+  const bodyRefs = useRef([]);
+  const sheenRefs = useRef([]);
+  const dotBtnRefs = useRef([]);
+  const dotSpanRefs = useRef([]);
 
   const posRef = useRef(1);
+  const activeIdxRef = useRef(1);
+  const isInViewportRef = useRef(true);
   const targetPosRef = useRef(1);
   const isDraggingRef = useRef(false);
   const isCardHoveredRef = useRef(false);
   const hoverResumeTimerRef = useRef(null);
   const isSpringingRef = useRef(false);
-  const lastTimeRef = useRef(performance.now());
+  const lastTimeRef = useRef(0);
   const dragStartXRef = useRef(0);
   const dragStartPosRef = useRef(1);
   const lastPointerXRef = useRef(0);
   const lastPointerTimeRef = useRef(0);
   const pointerVelocityRef = useRef(0);
 
-  useEffect(() => {
-    posRef.current = pos;
-  }, [pos]);
+  const applyCarouselPosition = useCallback(
+    (p, draggingNow = isDraggingRef.current) => {
+      posRef.current = p;
+      const isSmallScreen = typeof window !== 'undefined' && window.innerWidth < 768;
+      const spacing = isSmallScreen ? 180 : 248;
 
+      for (let idx = 0; idx < total; idx++) {
+        let d = (idx - p) % total;
+        while (d > total / 2) d -= total;
+        while (d < -total / 2) d += total;
+
+        const absD = Math.abs(d);
+        const translateX = d * spacing;
+        const isVisible = absD < 2.65;
+        const translateZ = isVisible ? Math.pow(absD, 1.4) * 64 : -600;
+        const rotateY = -d * 16.5;
+        const opacity = absD >= 2.65 ? 0 : absD <= 1.85 ? 1 : Math.max(0, (2.65 - absD) / 0.8);
+        const zIndex = isVisible ? Math.round(50 + translateZ * 0.2) : 0;
+        const isActive = absD < 0.45;
+        const sheenOpacity = Math.min(0.22, absD * 0.08);
+        const sheenAngle = d > 0 ? '120deg' : '240deg';
+
+        const cardEl = cardRefs.current[idx];
+        if (cardEl) {
+          cardEl.style.transform = `translate3d(${translateX.toFixed(2)}px, 0px, ${translateZ.toFixed(2)}px) rotateY(${rotateY.toFixed(2)}deg)`;
+          cardEl.style.opacity = opacity.toFixed(3);
+          cardEl.style.visibility = isVisible ? 'visible' : 'hidden';
+          cardEl.style.pointerEvents = isVisible ? 'auto' : 'none';
+          cardEl.style.zIndex = String(zIndex);
+          cardEl.style.cursor = isActive ? 'default' : 'pointer';
+          cardEl.style.transition = draggingNow
+            ? 'none'
+            : 'box-shadow 0.35s ease, border-color 0.35s ease';
+        }
+
+        const shadowEl = shadowRefs.current[idx];
+        if (shadowEl) {
+          shadowEl.style.height = isActive ? '24px' : '18px';
+          shadowEl.style.background = isActive
+            ? 'radial-gradient(ellipse at center, rgba(16, 16, 16, 0.42) 0%, rgba(16, 16, 16, 0.15) 45%, transparent 75%)'
+            : 'radial-gradient(ellipse at center, rgba(16, 16, 16, 0.28) 0%, rgba(16, 16, 16, 0.09) 45%, transparent 75%)';
+          shadowEl.style.filter = isActive ? 'blur(9px)' : 'blur(7px)';
+          shadowEl.style.transform = `scale(${(1 + absD * 0.04).toFixed(3)})`;
+          shadowEl.style.opacity = (opacity * 0.95).toFixed(3);
+        }
+
+        const bodyEl = bodyRefs.current[idx];
+        if (bodyEl) {
+          bodyEl.style.border = isActive
+            ? '1.5px solid rgba(255, 255, 255, 0.35)'
+            : '1px solid rgba(255, 255, 255, 0.08)';
+        }
+
+        const sheenEl = sheenRefs.current[idx];
+        if (sheenEl) {
+          sheenEl.style.opacity = d !== 0 ? '1' : '0';
+          sheenEl.style.background = `linear-gradient(${sheenAngle}, rgba(255, 255, 255, ${sheenOpacity.toFixed(3)}) 0%, transparent 60%)`;
+        }
+      }
+
+      const nextActive = ((Math.round(p) % total) + total) % total;
+      if (nextActive !== activeIdxRef.current) {
+        activeIdxRef.current = nextActive;
+        for (let i = 0; i < total; i++) {
+          const dotBtn = dotBtnRefs.current[i];
+          if (dotBtn) {
+            if (i === nextActive) dotBtn.setAttribute('aria-current', 'true');
+            else dotBtn.removeAttribute('aria-current');
+          }
+          const dotSpan = dotSpanRefs.current[i];
+          if (dotSpan) {
+            dotSpan.style.width = i === nextActive ? '24px' : '5px';
+            dotSpan.style.backgroundColor = i === nextActive ? 'var(--color-obsidian)' : '#8C8474';
+          }
+        }
+      }
+    },
+    [total]
+  );
+
+  // Pause Hero turntable when scrolled completely offscreen so scrolling below stays ultra-smooth
   useEffect(() => {
-    isDraggingRef.current = isDragging;
-  }, [isDragging]);
+    const node = sectionRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return undefined;
+
+    const obs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          isInViewportRef.current = entry.isIntersecting;
+          if (entry.isIntersecting) {
+            lastTimeRef.current = performance.now();
+          }
+        });
+      },
+      { threshold: 0.02 }
+    );
+
+    obs.observe(node);
+    return () => obs.disconnect();
+  }, []);
 
   const handleCardMouseEnter = useCallback(() => {
     isCardHoveredRef.current = true;
@@ -139,10 +239,11 @@ export default function HeroSpotlightCarousel() {
     isCardHoveredRef.current = false;
   }, []);
 
-  // Main continuous, buttery-smooth 60fps/120fps rotation loop across all devices (phone & desktop)
+  // Main continuous, buttery-smooth 60fps/120fps DOM-direct rotation loop
   useEffect(() => {
     let animId;
     lastTimeRef.current = performance.now();
+    applyCarouselPosition(posRef.current, false);
 
     const loop = (now) => {
       const dt = (now - lastTimeRef.current) / 1000;
@@ -151,29 +252,21 @@ export default function HeroSpotlightCarousel() {
       // Safe clamp to avoid jumps after tab focus
       const clampedDt = Math.min(Math.max(dt, 0), 0.1);
 
-      if (!isDraggingRef.current) {
+      if (isInViewportRef.current && !isDraggingRef.current) {
         if (isSpringingRef.current) {
-          // Smooth glide toward user-clicked target (arrows, dots, cards)
           const current = posRef.current;
           const target = targetPosRef.current;
           const diff = target - current;
 
           if (Math.abs(diff) < 0.0006) {
-            posRef.current = target;
-            setPos(target);
+            applyCarouselPosition(target, false);
             isSpringingRef.current = false;
           } else {
-            const nextPos = current + diff * 0.08;
-            posRef.current = nextPos;
-            setPos(nextPos);
+            applyCarouselPosition(current + diff * 0.085, false);
           }
         } else if (!isCardHoveredRef.current && (typeof document === 'undefined' || !document.hidden)) {
-          // Continuous, slow, proper, smooth rotation (turntable) - auto-rotates smoothly on phones and desktops
-          // 0.18 cards per second = ~5.5s per image, serene and graceful
           const speed = 0.18;
-          const nextPos = posRef.current + speed * clampedDt;
-          posRef.current = nextPos;
-          setPos(nextPos);
+          applyCarouselPosition(posRef.current + speed * clampedDt, false);
         }
       }
 
@@ -195,7 +288,7 @@ export default function HeroSpotlightCarousel() {
       document.removeEventListener('visibilitychange', handleVisibility);
       if (hoverResumeTimerRef.current) clearTimeout(hoverResumeTimerRef.current);
     };
-  }, []);
+  }, [applyCarouselPosition]);
 
   // Arrow navigation with fluid circular rotation
   const handlePrev = useCallback(() => {
@@ -236,7 +329,7 @@ export default function HeroSpotlightCarousel() {
   const handlePointerDown = (e) => {
     isSpringingRef.current = false;
     isDraggingRef.current = true;
-    setIsDragging(true);
+    if (stageTrackRef.current) stageTrackRef.current.style.cursor = 'grabbing';
     const clientX = e.clientX || (e.touches && e.touches[0].clientX) || 0;
     dragStartXRef.current = clientX;
     dragStartPosRef.current = posRef.current;
@@ -262,14 +355,13 @@ export default function HeroSpotlightCarousel() {
     // Direct 1:1 gesture sensitivity
     const spacing = typeof window !== 'undefined' && window.innerWidth < 768 ? 160 : 220;
     const newPos = dragStartPosRef.current - deltaX / spacing;
-    posRef.current = newPos;
-    setPos(newPos);
+    applyCarouselPosition(newPos, true);
   };
 
   const handlePointerUp = () => {
     if (!isDraggingRef.current) return;
     isDraggingRef.current = false;
-    setIsDragging(false);
+    if (stageTrackRef.current) stageTrackRef.current.style.cursor = 'grab';
     lastTimeRef.current = performance.now();
 
     // Natural flick inertia
@@ -281,12 +373,9 @@ export default function HeroSpotlightCarousel() {
     }
   };
 
-  // Active item synced to rounded carousel position
-  const activeNormalizedIndex = ((Math.round(pos) % total) + total) % total;
-  const activeProject = PROJECTS[activeNormalizedIndex];
-
   return (
     <section
+      ref={sectionRef}
       id="gallery"
       style={{
         position: 'relative',
@@ -340,14 +429,14 @@ export default function HeroSpotlightCarousel() {
         >
           <LetterAssembly
             as="h1"
+            mode="sequential"
             immediate={true}
-            delay={0.06}
-            duration={0.65}
-            charStagger={0.024}
-            wordSpread={0.16}
-            wordJitter={0.06}
-            yOffset={0}
-            blurAmount={4}
+            delay={0.08}
+            duration={0.72}
+            charStagger={0.018}
+            wordStagger={0.085}
+            yOffset={10}
+            blurAmount={9}
             style={{
               fontFamily: 'var(--font-serif)',
               fontSize: 'clamp(1.85rem, 3.2vw, 2.75rem)',
@@ -363,14 +452,14 @@ export default function HeroSpotlightCarousel() {
           />
           <LetterAssembly
             as="p"
+            mode="sequential"
             immediate={true}
-            delay={0.18}
-            duration={0.55}
-            charStagger={0.02}
-            wordSpread={0.36}
-            wordJitter={0.12}
-            yOffset={0}
-            blurAmount={3.5}
+            delay={0.32}
+            duration={0.62}
+            charStagger={0.008}
+            wordStagger={0.028}
+            yOffset={8}
+            blurAmount={7}
             className="text-[14px] sm:text-[15.5px] text-[#2C2722] font-sans font-normal max-w-2xl mx-auto mt-2.5 sm:mt-3 leading-relaxed block"
             text="DS Photography & Films is led by Dishant Shelar, a professional photographer in Mumbai capturing candid weddings, intimate pre-wedding stories, and fine-art portraits across Mumbai and destination locations in Maharashtra."
           />
@@ -380,6 +469,7 @@ export default function HeroSpotlightCarousel() {
             MIDDLE SECTION: INWARD CONCAVE CURVED 3D GALLERY (CLEAN MINIMALIST)
             =================================================================== */}
         <div
+          ref={stageTrackRef}
           role="region"
           aria-roledescription="carousel"
           aria-label="Portfolio Spotlight Showcase"
@@ -400,78 +490,71 @@ export default function HeroSpotlightCarousel() {
             justifyContent: 'center',
             perspective: '950px',
             perspectiveOrigin: '50% 50%',
-            cursor: isDragging ? 'grabbing' : 'grab',
+            cursor: 'grab',
             userSelect: 'none',
             touchAction: 'pan-y',
             flexShrink: 0,
           }}
         >
           {PROJECTS.map((item, idx) => {
-            // Shortest cyclic angular distance around the circle
-            let d = (idx - pos) % total;
+            // Static frame-0 snapshot around slide 1; useEffect rAF updates DOM refs smoothly without React re-renders
+            const initialPos = 1;
+            let d = (idx - initialPos) % total;
             while (d > total / 2) d -= total;
             while (d < -total / 2) d += total;
 
             const absD = Math.abs(d);
-
-            // ===============================================================
-            // INWARD CONCAVE CYLINDER CURVE WITH SLIGHTLY INCREASED SIZE
-            // ===============================================================
-            // 1. Spacing along the horizontal axis (balanced for new card width)
             const spacing = typeof window !== 'undefined' && window.innerWidth < 768 ? 180 : 248;
             const translateX = d * spacing;
-
-            // 2. Inward curve: center card sits inward at z = 0;
-            // Side cards curve FORWARD towards viewer (+translateZ)
             const isVisible = absD < 2.65;
             const translateZ = isVisible ? Math.pow(absD, 1.4) * 64 : -600;
-
-            // 3. Inward rotation
             const rotateY = -d * 16.5;
-
-            // 4. Smooth fade out at the edges
             const opacity = absD >= 2.65 ? 0 : absD <= 1.85 ? 1 : Math.max(0, (2.65 - absD) / 0.8);
-
-            // Z-index: outer cards that curve forward are layered cleanly
             const zIndex = isVisible ? Math.round(50 + translateZ * 0.2) : 0;
             const isActive = absD < 0.45;
-
-            // 3D specular sheen reflecting the card's inward angle
             const sheenOpacity = Math.min(0.22, absD * 0.08);
             const sheenAngle = d > 0 ? '120deg' : '240deg';
 
             return (
               <div
                 key={item.id}
+                ref={(el) => {
+                  cardRefs.current[idx] = el;
+                }}
                 role="group"
                 aria-roledescription="slide"
                 aria-label={`${item.title} — Slide ${idx + 1} of ${total}`}
                 onMouseEnter={handleCardMouseEnter}
                 onMouseLeave={handleCardMouseLeave}
                 onClick={() => {
-                  if (absD >= 0.45 && isVisible) {
-                    targetPosRef.current = Math.round(posRef.current + d);
+                  let curD = (idx - posRef.current) % total;
+                  while (curD > total / 2) curD -= total;
+                  while (curD < -total / 2) curD += total;
+                  if (Math.abs(curD) >= 0.45) {
+                    targetPosRef.current = Math.round(posRef.current + curD);
                     isSpringingRef.current = true;
                   }
                 }}
                 style={{
                   position: 'absolute',
-                  // Card size slightly increased ("thoda sa") for editorial presence without congestion
                   width: 'clamp(162px, 14vw, 198px)',
                   height: 'clamp(236px, 20.5vw, 290px)',
                   transformStyle: 'preserve-3d',
-                  transform: `translateX(${translateX}px) translateY(0px) translateZ(${translateZ}px) rotateY(${rotateY}deg)`,
+                  transform: `translate3d(${translateX}px, 0px, ${translateZ}px) rotateY(${rotateY}deg)`,
                   opacity,
                   visibility: isVisible ? 'visible' : 'hidden',
                   pointerEvents: isVisible ? 'auto' : 'none',
                   zIndex,
-                  transition: isDragging ? 'none' : 'box-shadow 0.35s ease, border-color 0.35s ease',
+                  transition: 'box-shadow 0.35s ease, border-color 0.35s ease',
                   cursor: isActive ? 'default' : 'pointer',
                   willChange: 'transform, opacity',
                 }}
               >
                 {/* Floating 3D Ground Shadow */}
                 <div
+                  ref={(el) => {
+                    shadowRefs.current[idx] = el;
+                  }}
                   style={{
                     position: 'absolute',
                     bottom: '-28px',
@@ -486,13 +569,15 @@ export default function HeroSpotlightCarousel() {
                     transform: `scale(${1 + absD * 0.04})`,
                     opacity: opacity * 0.95,
                     pointerEvents: 'none',
-                    transition: 'all 0.35s ease',
                     zIndex: -1,
                   }}
                 />
 
                 {/* Card Body - Pure Photography, Zero Distractions */}
                 <div
+                  ref={(el) => {
+                    bodyRefs.current[idx] = el;
+                  }}
                   style={{
                     position: 'relative',
                     width: '100%',
@@ -550,16 +635,18 @@ export default function HeroSpotlightCarousel() {
                   )}
 
                   {/* 3D Specular Light Sheen */}
-                  {d !== 0 && (
-                    <div
-                      style={{
-                        position: 'absolute',
-                        inset: 0,
-                        background: `linear-gradient(${sheenAngle}, rgba(255, 255, 255, ${sheenOpacity}) 0%, transparent 60%)`,
-                        pointerEvents: 'none',
-                      }}
-                    />
-                  )}
+                  <div
+                    ref={(el) => {
+                      sheenRefs.current[idx] = el;
+                    }}
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      opacity: d !== 0 ? 1 : 0,
+                      background: `linear-gradient(${sheenAngle}, rgba(255, 255, 255, ${sheenOpacity}) 0%, transparent 60%)`,
+                      pointerEvents: 'none',
+                    }}
+                  />
                 </div>
               </div>
             );
@@ -590,9 +677,12 @@ export default function HeroSpotlightCarousel() {
               <button
                 type="button"
                 key={i}
+                ref={(el) => {
+                  dotBtnRefs.current[i] = el;
+                }}
                 onClick={() => goToIndex(i)}
                 aria-label={`Go to slide ${i + 1} of ${total}`}
-                aria-current={activeNormalizedIndex === i ? 'true' : undefined}
+                aria-current={i === 1 ? 'true' : undefined}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -606,12 +696,15 @@ export default function HeroSpotlightCarousel() {
                 }}
               >
                 <span
+                  ref={(el) => {
+                    dotSpanRefs.current[i] = el;
+                  }}
                   style={{
                     display: 'block',
                     height: '5px',
-                    width: activeNormalizedIndex === i ? '24px' : '5px',
+                    width: i === 1 ? '24px' : '5px',
                     borderRadius: '999px',
-                    backgroundColor: activeNormalizedIndex === i ? 'var(--color-obsidian)' : '#8C8474',
+                    backgroundColor: i === 1 ? 'var(--color-obsidian)' : '#8C8474',
                     transition: 'all 0.35s cubic-bezier(0.16, 1, 0.3, 1)',
                   }}
                 />

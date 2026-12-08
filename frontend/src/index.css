@@ -779,21 +779,24 @@ textarea {
 @keyframes disciplineRevealUp {
   from {
     opacity: 0;
-    transform: translateY(18px);
+    filter: blur(6px);
+    transform: translate3d(var(--entry-x, 0px), var(--entry-y, 22px), 0) scale(0.965);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    filter: blur(0px);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 .discipline-panel-entrance {
   opacity: 0;
+  will-change: opacity, transform, filter;
 }
 
 .discipline-panel-entrance.is-revealed {
-  animation: disciplineRevealUp 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(var(--panel-idx, 0) * 75ms);
+  animation: disciplineRevealUp 780ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--panel-idx, 0) * 90ms);
 }
 
 @media (prefers-reduced-motion: reduce) {
